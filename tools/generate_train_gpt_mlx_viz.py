@@ -118,8 +118,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     }
 
     .stat-value {
-      font-size: 1.55rem;
+      font-size: clamp(1rem, 1.6vw, 1.55rem);
       font-weight: 700;
+      white-space: nowrap;
     }
 
     .layout {
@@ -583,19 +584,43 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       return node;
     }
 
-    function estimateTextWidth(text, fontSize, weight = 400) {
-      const factor = weight >= 700 ? 0.62 : 0.56;
-      return text.length * fontSize * factor;
+    const UI_FONT = '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif';
+    const MONO_FONT = '"SFMono-Regular", "Roboto Mono", "Menlo", monospace';
+    const measureCtx = document.createElement("canvas").getContext("2d");
+
+    function measureText(text, fontSize, weight = 400, family = UI_FONT) {
+      measureCtx.font = `${weight} ${fontSize}px ${family}`;
+      return measureCtx.measureText(text).width;
     }
 
-    function truncateToWidth(text, maxWidth, fontSize, weight = 400) {
-      if (estimateTextWidth(text, fontSize, weight) <= maxWidth) return text;
+    function estimateTextWidth(text, fontSize, weight = 400) {
+      return measureText(text, fontSize, weight);
+    }
+
+    function truncateToWidth(text, maxWidth, fontSize, weight = 400, family = UI_FONT) {
+      if (measureText(text, fontSize, weight, family) <= maxWidth) return text;
       const ellipsis = "…";
       let out = text;
-      while (out.length > 1 && estimateTextWidth(out + ellipsis, fontSize, weight) > maxWidth) {
+      while (out.length > 1 && measureText(out + ellipsis, fontSize, weight, family) > maxWidth) {
         out = out.slice(0, -1);
       }
       return `${out}${ellipsis}`;
+    }
+
+    // Shrink-to-fit first, ellipsis as a last resort. Returns the final { text, size }.
+    function fitText(text, maxWidth, size, weight, family) {
+      let fitted = size;
+      while (fitted > 11 && measureText(text, fitted, weight, family) > maxWidth) {
+        fitted -= 0.5;
+      }
+      if (measureText(text, fitted, weight, family) <= maxWidth) {
+        return { text, size: fitted };
+      }
+      let out = text;
+      while (out.length > 1 && measureText(out + "…", fitted, weight, family) > maxWidth) {
+        out = out.slice(0, -1);
+      }
+      return { text: `${out}…`, size: fitted };
     }
 
     function wrapLabelLines(text, maxWidth, fontSize) {
@@ -913,7 +938,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const ratio = (node.params || 0) / maxParams;
         const group = createSvg("g", { class: `node${node.id === selected ? " active" : ""}` });
         group.dataset.id = node.id;
-        const chipW = node.params ? Math.min(node.w - 28, Math.max(72, (`${node.params > 1000 ? formatCompact(node.params) : `${node.params}`}`.length * 8) + 22)) : 0;
+        const chipW = node.params ? Math.min(node.w - 28, Math.max(72, measureText(node.params > 1000 ? formatCompact(node.params) : `${node.params}`, 13, 600, MONO_FONT) + 22)) : 0;
         const labelMaxWidth = node.params ? node.w - chipW - 54 : node.w - 36;
         const metaMaxWidth = node.w - 36;
         const labelLines = wrapLabelLines(node.label, labelMaxWidth, 22);
@@ -927,46 +952,38 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         });
         group.appendChild(rect);
 
-        labelLines.forEach((line, lineIndex) => {
-          const label = createSvg("text", {
-            x: node.x + 18,
-            y: node.y + 34 + (lineIndex * 22),
-            class: "node-label",
-          });
-          label.textContent = line;
-          group.appendChild(label);
-        });
-
-        const subtitle = createSvg("text", {
-          x: node.x + 18,
-          y: node.y + (labelLines.length === 2 ? 79 : 61),
-          class: "node-meta",
-        });
-        subtitle.textContent = truncateToWidth(node.subtitle, metaMaxWidth, 14, 400);
-        group.appendChild(subtitle);
-
-        const meta = createSvg("text", {
-          x: node.x + 18,
-          y: node.y + (labelLines.length === 2 ? 99 : 83),
-          class: "node-meta",
-        });
-        meta.textContent = truncateToWidth(node.meta, metaMaxWidth, 14, 400);
-        group.appendChild(meta);
+        // Stack rows from a vertically centered block so text sits inside any box height.
+        const rows = [];
+        labelLines.forEach((line) => rows.push({ text: line, cls: "node-label", size: 22, lh: 27 }));
+        if (node.subtitle) rows.push({ text: truncateToWidth(node.subtitle, metaMaxWidth, 14, 400, MONO_FONT), cls: "node-meta", size: 14, lh: 21 });
+        if (node.meta) rows.push({ text: truncateToWidth(node.meta, metaMaxWidth, 14, 400, MONO_FONT), cls: "node-meta", size: 14, lh: 19 });
+        const contentH = rows.reduce((acc, row) => acc + row.lh, 0);
+        const slack = node.h - contentH;
+        let rowY = node.y + Math.max(9, Math.min(slack / 2, Math.max(slack - 9, 9)));
+        let firstRowCenter = null;
+        for (const row of rows) {
+          const baseline = rowY + row.lh / 2 + row.size * 0.34;
+          if (firstRowCenter === null) firstRowCenter = rowY + row.lh / 2;
+          const textEl = createSvg("text", { x: node.x + 18, y: baseline, class: row.cls });
+          textEl.textContent = row.text;
+          group.appendChild(textEl);
+          rowY += row.lh;
+        }
 
         if (node.params) {
           group.appendChild(createSvg("rect", {
             x: node.x + node.w - chipW - 14,
-            y: node.y + 12,
+            y: firstRowCenter - 12,
             width: chipW,
             height: 24,
             class: "node-chip",
           }));
           const chipText = createSvg("text", {
             x: node.x + node.w - chipW + 2,
-            y: node.y + 29,
+            y: firstRowCenter - 12 + 17,
             class: "node-chip-text",
           });
-          chipText.textContent = truncateToWidth(node.params > 1000 ? formatCompact(node.params) : `${node.params}`, chipW - 18, 13, 600);
+          chipText.textContent = truncateToWidth(node.params > 1000 ? formatCompact(node.params) : `${node.params}`, chipW - 18, 13, 600, MONO_FONT);
           group.appendChild(chipText);
         }
 
@@ -1149,7 +1166,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     }
 
     function drawSchematicBadge(root, x, y, text, fill) {
-      const width = Math.max(82, (text.length * 8) + 28);
+      const width = Math.ceil(measureText(text, 13, 700, MONO_FONT)) + 26;
       root.appendChild(createSvg("rect", {
         x,
         y,
@@ -1161,12 +1178,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         "stroke-width": 1,
       }));
       const label = createSvg("text", {
-        x: x + 14,
+        x: x + 13,
         y: y + 19,
         fill: "var(--ink)",
         "font-size": "13",
         "font-weight": "700",
-        "font-family": "SFMono-Regular, Roboto Mono, Menlo, monospace",
+        "font-family": MONO_FONT,
       });
       label.textContent = text;
       root.appendChild(label);
@@ -1233,12 +1250,30 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           stroke: "rgba(29,39,51,0.12)",
           "stroke-width": 1.5,
         }));
-        const label = createSvg("text", { x: node.x + 14, y: node.y + 26, fill: "var(--ink)", "font-size": "18", "font-weight": "700" });
-        label.textContent = node.label;
+        const innerW = node.w - 28;
+        const fittedLabel = fitText(node.label, innerW, 18, 700, UI_FONT);
+        const fittedMeta = fitText(node.meta, innerW, 13, 400, MONO_FONT);
+        const centerY = node.y + node.h / 2;
+        const label = createSvg("text", {
+          x: node.x + 14,
+          y: centerY - (fittedMeta.text ? 3 : 0),
+          fill: "var(--ink)",
+          "font-size": `${fittedLabel.size}`,
+          "font-weight": "700",
+        });
+        label.textContent = fittedLabel.text;
         root.appendChild(label);
-        const meta = createSvg("text", { x: node.x + 14, y: node.y + 46, fill: "var(--muted)", "font-size": "13", "font-family": "SFMono-Regular, Roboto Mono, Menlo, monospace" });
-        meta.textContent = node.meta;
-        root.appendChild(meta);
+        if (fittedMeta.text) {
+          const meta = createSvg("text", {
+            x: node.x + 14,
+            y: centerY + 16,
+            fill: "var(--muted)",
+            "font-size": `${fittedMeta.size}`,
+            "font-family": MONO_FONT,
+          });
+          meta.textContent = fittedMeta.text;
+          root.appendChild(meta);
+        }
       }
 
       const arrows = [
