@@ -78,6 +78,16 @@ class Hyperparameters:
     rope_base = float(os.environ.get("ROPE_BASE", 10000.0))
     logit_softcap = float(os.environ.get("LOGIT_SOFTCAP", 30.0))
 
+    # Product-key memory (PKM) sublayers: every block with index >= PKM_START_LAYER gets a
+    # parallel sparse lookup branch after its MLP (-1 disables). Values export at LOWBIT_PKM_BITS.
+    pkm_start_layer = int(os.environ.get("PKM_START_LAYER", "-1"))
+    pkm_slots_per_side = int(os.environ.get("PKM_SLOTS_PER_SIDE", 128))
+    pkm_subkey_dim = int(os.environ.get("PKM_SUBKEY_DIM", 64))
+    pkm_value_dim = int(os.environ.get("PKM_VALUE_DIM", 128))
+    pkm_top_k = int(os.environ.get("PKM_TOP_K", 16))
+    pkm_lr = float(os.environ.get("PKM_LR", 0.02))
+    pkm_value_lr = float(os.environ.get("PKM_VALUE_LR", 0.04))
+
     # Optimizer hyperparameters.
     # These defaults bias toward the 16MB challenge setting: conservative LRs,
     # stronger regularization, and a longer warmdown all tend to quantize better
@@ -443,6 +453,10 @@ LOWBIT_INT8_CLIP_Q = LOWBIT_INT8_CLIP_PERCENTILE / 100.0
 LOWBIT_MLP_BITS = int(os.environ.get("LOWBIT_MLP_BITS", 5))
 LOWBIT_ATTN_BITS = int(os.environ.get("LOWBIT_ATTN_BITS", 6))
 LOWBIT_OTHER_BITS = int(os.environ.get("LOWBIT_OTHER_BITS", 8))
+# PKM value tables are read through a softmax-weighted top-k gather, so per-row
+# quantization noise does not compound through dot products. They tolerate
+# noticeably fewer bits than dense MLP/attn matrices at equal quality.
+LOWBIT_PKM_BITS = int(os.environ.get("LOWBIT_PKM_BITS", 4))
 LOWBIT_ZSTD_LEVEL = int(os.environ.get("LOWBIT_ZSTD_LEVEL", 22))
 LOWBIT_COMPRESSOR = "zstd" if zstandard is not None else "zlib"
 
@@ -460,6 +474,8 @@ def keep_float_tensor(name: str, t: Tensor, passthrough_orig_dtypes: dict[str, s
 def classify_lowbit_tensor(name: str) -> str:
     if "tok_emb" in name or "lm_head" in name:
         return "embed"
+    if "pkm" in name and "values" in name:
+        return "pkm"
     if ".mlp." in name:
         return "mlp"
     if ".attn." in name or (".proj." in name and ".mlp." not in name):
@@ -505,6 +521,8 @@ def quantize_lowbit_tensor(t: Tensor, bits: int) -> tuple[Tensor, Tensor]:
 
 def choose_lowbit_width(name: str, t: Tensor) -> int:
     category = classify_lowbit_tensor(name)
+    if category == "pkm" and t.ndim >= 2:
+        return LOWBIT_PKM_BITS
     if category == "mlp" and t.ndim >= 2:
         return LOWBIT_MLP_BITS
     if category == "attn" and t.ndim >= 2:
@@ -813,6 +831,35 @@ class CausalSelfAttention(nn.Module):
         return self.proj(y)
 
 
+class ProductKeyMemory(nn.Module):
+    # Sparse lookup branch: N = C1*C2 slots addressed via product keys, so scoring
+    # costs two small matmuls instead of one huge key matrix. Only top-k value rows
+    # are read per token, keeping compute flat in N while storage (the byte cost)
+    # lives in the value table exported at LOWBIT_PKM_BITS.
+    def __init__(self, dim: int, slots_per_side: int, subkey_dim: int, value_dim: int, top_k: int):
+        super().__init__()
+        num_slots = slots_per_side * slots_per_side
+        self.top_k = min(top_k, num_slots)
+        self.q_gain = nn.Parameter(torch.ones((), dtype=torch.float32))
+        self.w_q = CastedLinear(dim, 2 * subkey_dim, bias=False)
+        self.k1 = nn.Parameter(torch.randn(slots_per_side, subkey_dim) * 0.02)
+        self.k2 = nn.Parameter(torch.randn(slots_per_side, subkey_dim) * 0.02)
+        self.values = nn.Parameter(torch.randn(num_slots, value_dim) * 0.02)
+        self.out = CastedLinear(value_dim, dim, bias=False)
+        self.out._zero_init = True
+
+    def forward(self, x: Tensor) -> Tensor:
+        # Retrieval in fp32 even under autocast: fused low-precision score/softmax hurt training.
+        with torch.autocast(device_type="cuda", enabled=False):
+            q1, q2 = self.w_q(x.float()).chunk(2, dim=-1)
+            s1 = F.normalize(q1, dim=-1) @ F.normalize(self.k1.float(), dim=-1).T
+            s2 = F.normalize(q2, dim=-1) @ F.normalize(self.k2.float(), dim=-1).T
+            scores = (s1[:, :, :, None] + s2[:, :, None, :]).flatten(-2) * self.q_gain
+            top_scores, idx = scores.topk(self.top_k, dim=-1)
+            mixed = (torch.softmax(top_scores, -1).unsqueeze(-1) * self.values.float()[idx]).sum(2)
+        return self.out(mixed.to(x.dtype))
+
+
 class MLP(nn.Module):
     # relu^2 MLP from the original modded-nanogpt setup
     def __init__(self, dim: int, mlp_mult: int):
@@ -836,6 +883,12 @@ class Block(nn.Module):
         mlp_mult: int,
         rope_base: float,
         qk_gain_init: float,
+        block_index: int,
+        pkm_start_layer: int,
+        pkm_slots_per_side: int,
+        pkm_subkey_dim: int,
+        pkm_value_dim: int,
+        pkm_top_k: int,
     ):
         super().__init__()
         self.attn_norm = RMSNorm()
@@ -845,6 +898,14 @@ class Block(nn.Module):
         self.attn_scale = nn.Parameter(torch.ones(dim, dtype=torch.float32))
         self.mlp_scale = nn.Parameter(torch.ones(dim, dtype=torch.float32))
         self.resid_mix = nn.Parameter(torch.stack((torch.ones(dim), torch.zeros(dim))).float())
+        self.pkm = None
+        self.mem_scale = None
+        if 0 <= pkm_start_layer <= block_index:
+            # ones-init scale keeps grads flowing into the branch; the out projection is
+            # zero-init (attn/mlp proj convention), so the branch starts silent anyway.
+            self.pkm = ProductKeyMemory(dim, pkm_slots_per_side, pkm_subkey_dim, pkm_value_dim, pkm_top_k)
+            self.mem_norm = RMSNorm()
+            self.mem_scale = nn.Parameter(torch.ones(dim, dtype=torch.float32))
 
     def forward(self, x: Tensor, x0: Tensor) -> Tensor:
         mix = self.resid_mix.to(dtype=x.dtype)
@@ -852,6 +913,9 @@ class Block(nn.Module):
         attn_out = self.attn(self.attn_norm(x))
         x = x + self.attn_scale.to(dtype=x.dtype)[None, None, :] * attn_out
         x = x + self.mlp_scale.to(dtype=x.dtype)[None, None, :] * self.mlp(self.mlp_norm(x))
+        if self.pkm is not None:
+            mem_out = self.pkm(self.mem_norm(x))
+            x = x + self.mem_scale.to(dtype=x.dtype)[None, None, :] * mem_out
         return x
 
 
@@ -869,6 +933,11 @@ class GPT(nn.Module):
         logit_softcap: float,
         rope_base: float,
         qk_gain_init: float,
+        pkm_start_layer: int,
+        pkm_slots_per_side: int,
+        pkm_subkey_dim: int,
+        pkm_value_dim: int,
+        pkm_top_k: int,
     ):
         super().__init__()
         if logit_softcap <= 0.0:
@@ -890,6 +959,12 @@ class GPT(nn.Module):
                     mlp_mult,
                     rope_base,
                     qk_gain_init,
+                    block_index=i,
+                    pkm_start_layer=pkm_start_layer,
+                    pkm_slots_per_side=pkm_slots_per_side,
+                    pkm_subkey_dim=pkm_subkey_dim,
+                    pkm_value_dim=pkm_value_dim,
+                    pkm_top_k=pkm_top_k,
                 )
                 for i in range(num_layers)
             ]
@@ -1065,6 +1140,11 @@ def main() -> None:
         logit_softcap=args.logit_softcap,
         rope_base=args.rope_base,
         qk_gain_init=args.qk_gain_init,
+        pkm_start_layer=args.pkm_start_layer,
+        pkm_slots_per_side=args.pkm_slots_per_side,
+        pkm_subkey_dim=args.pkm_subkey_dim,
+        pkm_value_dim=args.pkm_value_dim,
+        pkm_top_k=args.pkm_top_k,
     ).to(device).bfloat16()
     for module in base_model.modules():
         if isinstance(module, CastedLinear):
@@ -1078,17 +1158,26 @@ def main() -> None:
     # - untied lm_head (AdamW) uses HEAD_LR
     # - matrix params in transformer blocks use MATRIX_LR via Muon
     # - vectors/scalars use SCALAR_LR via AdamW
+    # - PKM dense matrices (w_q/out/subkeys) and the value table use AdamW:
+    #   top-k retrieval produces row-sparse gradients, which orthogonalized
+    #   Muon updates are not designed for.
     block_named_params = list(base_model.blocks.named_parameters())
-    matrix_params = [
-        p
-        for name, p in block_named_params
-        if p.ndim == 2 and not any(pattern in name for pattern in CONTROL_TENSOR_NAME_PATTERNS)
-    ]
-    scalar_params = [
-        p
-        for name, p in block_named_params
-        if p.ndim < 2 or any(pattern in name for pattern in CONTROL_TENSOR_NAME_PATTERNS)
-    ]
+    matrix_params: list[Tensor] = []
+    scalar_params: list[Tensor] = []
+    pkm_dense_params: list[Tensor] = []
+    pkm_value_params: list[Tensor] = []
+    for name, p in block_named_params:
+        if "pkm" in name:
+            if name.endswith("values"):
+                pkm_value_params.append(p)
+            elif p.ndim < 2:
+                scalar_params.append(p)
+            else:
+                pkm_dense_params.append(p)
+        elif p.ndim == 2 and not any(pattern in name for pattern in CONTROL_TENSOR_NAME_PATTERNS):
+            matrix_params.append(p)
+        else:
+            scalar_params.append(p)
     if base_model.skip_weights.numel() > 0:
         scalar_params.append(base_model.skip_weights)
     token_lr = args.tied_embed_lr if args.tie_embeddings else args.embed_lr
@@ -1116,6 +1205,18 @@ def main() -> None:
         fused=True,
     )
     optimizers: list[torch.optim.Optimizer] = [optimizer_tok, optimizer_muon, optimizer_scalar]
+    if pkm_dense_params:
+        optimizer_pkm = torch.optim.AdamW(
+            [
+                {"params": pkm_dense_params, "lr": args.pkm_lr, "base_lr": args.pkm_lr},
+                {"params": pkm_value_params, "lr": args.pkm_value_lr, "base_lr": args.pkm_value_lr},
+            ],
+            betas=(args.beta1, args.beta2),
+            eps=args.adam_eps,
+            weight_decay=args.adam_weight_decay,
+            fused=True,
+        )
+        optimizers.append(optimizer_pkm)
     if base_model.lm_head is not None:
         optimizer_head = torch.optim.AdamW(
             [{"params": [base_model.lm_head.weight], "lr": args.head_lr, "base_lr": args.head_lr}],
@@ -1132,6 +1233,12 @@ def main() -> None:
     log0(f"world_size:{world_size} grad_accum_steps:{grad_accum_steps}")
     log0("sdp_backends:cudnn=False flash=True mem_efficient=False math=False")
     log0(f"attention_mode:gqa num_heads:{args.num_heads} num_kv_heads:{args.num_kv_heads}")
+    if args.pkm_start_layer >= 0:
+        log0(
+            f"pkm:start_layer:{args.pkm_start_layer} slots:{args.pkm_slots_per_side ** 2} "
+            f"top_k:{args.pkm_top_k} subkey_dim:{args.pkm_subkey_dim} value_dim:{args.pkm_value_dim} "
+            f"lr:{args.pkm_lr} value_lr:{args.pkm_value_lr}"
+        )
     log0(
         f"tie_embeddings:{args.tie_embeddings} embed_lr:{token_lr} "
         f"head_lr:{args.head_lr if base_model.lm_head is not None else 0.0} "
