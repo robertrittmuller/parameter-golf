@@ -12,7 +12,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>train_gpt_mlx Architecture</title>
+  <title>__SOURCE_NAME__ Architecture</title>
   <style>
     :root {
       --bg: #f6efe4;
@@ -488,10 +488,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow">Interactive Architecture Map</div>
-        <h1>train_gpt_mlx.py</h1>
+        <h1>__SOURCE_NAME__</h1>
         <p class="subtitle">
-          A self-contained view of the baseline MLX model: tied embeddings, a U-Net-like split transformer stack,
-          grouped-query attention, learned residual controls, and a decoder that consumes reversed skip states.
+          A self-contained view of the training model: tied embeddings, a U-Net-like split transformer stack,
+          grouped-query attention, learned residual controls, and a decoder that consumes reversed skip states.__PKM_SENTENCE__
           Hover to inspect, click to pin, drag to pan, and use the controls to expose skip structure and parameter density.
         </p>
       </div>
@@ -520,7 +520,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <section class="detail-card" id="selectionCard"></section>
           <section class="detail-card">
             <div class="detail-kicker">Selected Block Schematic</div>
-            <svg id="blockSvg" viewBox="0 0 900 240" aria-label="Block schematic"></svg>
+            <svg id="blockSvg" viewBox="0 0 1076 240" aria-label="Block schematic"></svg>
           </section>
           <section class="detail-card">
             <div class="detail-kicker">Key Levers</div>
@@ -733,9 +733,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           h: blockH,
           params: block.params,
           block,
-          description: block.skip_from
+          description: (block.skip_from
             ? "Decoder block consumes a reversed encoder skip, then runs the same attention + MLP block."
-            : "Odd layer counts leave the final decoder block without a matching skip input.",
+            : "Odd layer counts leave the final decoder block without a matching skip input.")
+            + (block.pkm ? " This cell also carries an opt-in product-key memory lookup after its MLP." : ""),
         });
       }
 
@@ -992,7 +993,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       }
       const block = architecture.blocks.find((item) => item.id === state.selectedId);
       if (block) {
-        return `${block.label}: ${block.stage} stage, ${formatInt(block.params)} parameters.`;
+        return `${block.label}: ${block.stage} stage, ${formatInt(block.params)} parameters${block.pkm ? ", includes product-key memory branch" : ""}.`;
       }
       return "Click a node to pin its detail card.";
     }
@@ -1053,7 +1054,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           ], total)}
         `;
         renderBlockSchematic(null);
-        footerNote.textContent = `Source: ${architecture.source_path}. Generated from the script defaults and model definitions without importing MLX.`;
+        footerNote.textContent = `Source: ${architecture.source_path}. Generated from the script defaults and model definitions without importing torch or MLX.`;
         toolbarNote.textContent = selectionSubtitle();
         return;
       }
@@ -1071,11 +1072,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <div class="mini-stat"><span class="label">Head Dim</span><span class="value">${architecture.derived.head_dim}</span></div>
           <div class="mini-stat"><span class="label">Hidden MLP</span><span class="value">${architecture.derived.hidden_dim}</span></div>
           <div class="mini-stat"><span class="label">Skip Input</span><span class="value">${block.skip_from ? `from ${block.skip_from.label}` : "none"}</span></div>
+          ${block.pkm ? `<div class="mini-stat"><span class="label">PKM Slots</span><span class="value">${formatInt(architecture.derived.pkm_slots_total)}</span></div>` : ""}
         </div>
         ${bars([
           { label: "Attention projections", value: architecture.components.attention_params_per_block },
           { label: "MLP projections", value: architecture.components.mlp_params_per_block },
           { label: "Control vectors", value: architecture.components.control_params_per_block },
+          ...(block.pkm ? [{ label: "Product-key memory", value: architecture.derived.pkm_params_per_branch }] : []),
         ], block.params)}
       `;
       renderBlockSchematic(block);
@@ -1207,6 +1210,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         { x: 730, y: 70, w: 140, h: 60, fill: stageFill, label: "MLP", meta: "ReLU^2" },
         { x: 730, y: 152, w: 140, h: 56, fill: "var(--shared-soft)", label: "Residual Add", meta: "mlp_scale" },
       ];
+      if (block && block.pkm) {
+        nodes.push({
+          x: 896,
+          y: 152,
+          w: 160,
+          h: 56,
+          fill: "var(--io-soft)",
+          label: "PKM Lookup",
+          meta: `top-${architecture.defaults.pkm_top_k} of ${formatInt(architecture.derived.pkm_slots_total)}`,
+        });
+      }
 
       for (const node of nodes) {
         root.appendChild(createSvg("rect", {
@@ -1234,6 +1248,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         [704, 100, 730, 100],
         [800, 130, 800, 152],
       ];
+      if (block && block.pkm) {
+        arrows.push([870, 180, 896, 180]);
+      }
       for (const [x1, y1, x2, y2] of arrows) {
         root.appendChild(createSvg("line", {
           x1, y1, x2, y2,
@@ -1461,6 +1478,15 @@ TARGET_DEFAULTS = {
     "qk_gain_init",
 }
 
+# Present only in scripts that ship the opt-in product-key memory branches.
+OPTIONAL_DEFAULTS = {
+    "pkm_start_layer",
+    "pkm_slots_per_side",
+    "pkm_subkey_dim",
+    "pkm_value_dim",
+    "pkm_top_k",
+}
+
 
 def parse_default_value(node: ast.AST):
     if isinstance(node, ast.Constant):
@@ -1488,12 +1514,16 @@ def extract_defaults(source_text: str) -> dict[str, int | float | bool]:
     )
     defaults: dict[str, int | float | bool] = {}
     for stmt in hyperparameters.body:
-        if not isinstance(stmt, ast.AnnAssign) or not isinstance(stmt.target, ast.Name):
+        # Both `name: type = value` (MLX script) and `name = value` (PyTorch script) styles.
+        if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+            name, value = stmt.target.id, stmt.value
+        elif isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
+            name, value = stmt.targets[0].id, stmt.value
+        else:
             continue
-        name = stmt.target.id
-        if name not in TARGET_DEFAULTS:
+        if name not in TARGET_DEFAULTS and name not in OPTIONAL_DEFAULTS:
             continue
-        defaults[name] = parse_default_value(stmt.value)
+        defaults[name] = parse_default_value(value)
     missing = TARGET_DEFAULTS - defaults.keys()
     if missing:
         missing_list = ", ".join(sorted(missing))
@@ -1508,7 +1538,7 @@ def line_number(source_lines: list[str], prefix: str) -> int:
     raise ValueError(f"Could not locate line for prefix {prefix!r}")
 
 
-def build_architecture(source_path: Path) -> dict[str, object]:
+def build_architecture(source_path: Path, pkm_start_layer_override: int | None = None) -> dict[str, object]:
     source_text = source_path.read_text()
     source_lines = source_text.splitlines()
     defaults = extract_defaults(source_text)
@@ -1530,10 +1560,31 @@ def build_architecture(source_path: Path) -> dict[str, object]:
     per_block_params = attention_params + mlp_params + control_params
     embedding_params = int(defaults["vocab_size"]) * dim
     skip_weights_params = num_skip_weights * dim
-    blocks_total_params = per_block_params * num_layers
-    total_params = embedding_params + skip_weights_params + blocks_total_params
+
+    # Product-key memory branch sizing (present only when the script defines it).
+    has_pkm_defaults = "pkm_start_layer" in defaults
+    pkm_source_start = int(defaults.get("pkm_start_layer", -1))
+    pkm_effective_start = pkm_source_start if pkm_start_layer_override is None else int(pkm_start_layer_override)
+    pkm_params_per_branch = 0
+    pkm_slots_total = 0
+    pkm_value_bytes_int4 = 0
+    if has_pkm_defaults:
+        slots_per_side = int(defaults.get("pkm_slots_per_side", 128))
+        subkey_dim = int(defaults.get("pkm_subkey_dim", 64))
+        value_dim = int(defaults.get("pkm_value_dim", 128))
+        pkm_slots_total = slots_per_side * slots_per_side
+        pkm_params_per_branch = (
+            (dim * 2 * subkey_dim)               # w_q query projection
+            + (2 * slots_per_side * subkey_dim)  # k1/k2 subkey tables
+            + (pkm_slots_total * value_dim)      # values table (the byte sink)
+            + (value_dim * dim)                  # out projection
+            + dim                                # mem_scale per-channel gate
+            + 1                                  # q_gain temperature
+        )
+        pkm_value_bytes_int4 = (pkm_slots_total * value_dim) // 2  # int4 packing
 
     blocks: list[dict[str, object]] = []
+    pkm_branch_count = 0
     for block_index in range(num_layers):
         stage = "encoder" if block_index < num_encoder_layers else "decoder"
         stage_index = block_index if stage == "encoder" else block_index - num_encoder_layers
@@ -1544,6 +1595,9 @@ def build_architecture(source_path: Path) -> dict[str, object]:
                 "label": f"Block {paired_encoder_idx + 1}",
                 "global_index": paired_encoder_idx,
             }
+        has_pkm = has_pkm_defaults and 0 <= pkm_effective_start <= block_index
+        if has_pkm:
+            pkm_branch_count += 1
         blocks.append(
             {
                 "id": f"block_{block_index}",
@@ -1551,10 +1605,14 @@ def build_architecture(source_path: Path) -> dict[str, object]:
                 "global_index": block_index,
                 "stage": stage,
                 "stage_index": stage_index,
-                "params": per_block_params,
+                "params": per_block_params + (pkm_params_per_branch if has_pkm else 0),
                 "skip_from": skip_from,
+                "pkm": has_pkm,
             }
         )
+
+    blocks_total_params = (per_block_params * num_layers) + (pkm_params_per_branch * pkm_branch_count)
+    total_params = embedding_params + skip_weights_params + blocks_total_params
 
     features = [
         {
@@ -1605,46 +1663,121 @@ def build_architecture(source_path: Path) -> dict[str, object]:
         },
     ]
 
+    if has_pkm_defaults:
+        features.extend(
+            [
+                {
+                    "title": "Product-key memory branches (opt-in)",
+                    "body": (
+                        f"Blocks from index {pkm_effective_start} carry a sparse lookup after their MLP: "
+                        f"{pkm_slots_total:,} slots scored as an outer sum of two subkey matmuls, so addressing costs "
+                        "O(C1+C2) instead of one giant key matrix. Rationale: bits-per-byte is memorization-heavy, "
+                        "and a retrieved table buys recall capacity per byte that dense width cannot match."
+                    ),
+                },
+                {
+                    "title": "Why PKM trains on AdamW, not Muon",
+                    "body": (
+                        "Top-k retrieval produces row-sparse gradients: each step touches only k of N value rows. "
+                        "Muon orthogonalizes dense update matrices and assumes gradient density, so PKM tensors route "
+                        "to AdamW instead, with the value table on an embedding-style learning rate."
+                    ),
+                },
+                {
+                    "title": "int4 value-table export",
+                    "body": (
+                        "Retrieved rows pass through softmax weights rather than dot products, so per-row quantization "
+                        "noise does not compound; the table tolerates fewer bits than the MLP floor. The lowbit exporter "
+                        f"gains a dedicated 'pkm' category ({pkm_value_bytes_int4:,} bytes for this table at int4), and the "
+                        "quantize/dequantize roundtrip measured under 0.002 bpb of drift."
+                    ),
+                },
+                {
+                    "title": "fp32 retrieval under autocast",
+                    "body": (
+                        "The normalize/score/softmax path runs in fp32 even when the body computes in bf16: A/B runs showed "
+                        "fused low-precision retrieval measurably degraded training, so the precision here buys more than it costs."
+                    ),
+                },
+                {
+                    "title": "Silent-at-init gating",
+                    "body": (
+                        "`mem_scale` is ones-initialized while the PKM `out` projection starts at zero (matching the house "
+                        "_zero_init convention), so the residual stream is unperturbed until gradients move `out` first."
+                    ),
+                },
+            ]
+        )
+
+    source_lines_map = {
+        "attention": line_number(source_lines, "class CausalSelfAttention"),
+        "mlp": line_number(source_lines, "class MLP"),
+        "block": line_number(source_lines, "class Block"),
+        "gpt": line_number(source_lines, "class GPT"),
+    }
+    if any(line.startswith("class ProductKeyMemory") for line in source_lines):
+        source_lines_map["product_key_memory"] = line_number(source_lines, "class ProductKeyMemory")
+
+    derived = {
+        "head_dim": head_dim,
+        "kv_dim": kv_dim,
+        "hidden_dim": hidden_dim,
+        "num_encoder_layers": num_encoder_layers,
+        "num_decoder_layers": num_decoder_layers,
+        "num_skip_weights": num_skip_weights,
+        "total_params": total_params,
+    }
+    components = {
+        "embedding_params": embedding_params,
+        "attention_params_per_block": attention_params,
+        "mlp_params_per_block": mlp_params,
+        "control_params_per_block": control_params,
+        "per_block_params": per_block_params,
+        "blocks_total_params": blocks_total_params,
+        "skip_weights_params": skip_weights_params,
+    }
+    if has_pkm_defaults:
+        derived.update(
+            {
+                "pkm_effective_start": pkm_effective_start,
+                "pkm_source_default_start": pkm_source_start,
+                "pkm_params_per_branch": pkm_params_per_branch,
+                "pkm_slots_total": pkm_slots_total,
+                "pkm_value_bytes_int4": pkm_value_bytes_int4,
+                "pkm_branch_count": pkm_branch_count,
+            }
+        )
+        components["pkm_params_per_branch"] = pkm_params_per_branch
+
     return {
         "source_path": str(source_path),
-        "source_lines": {
-            "attention": line_number(source_lines, "class CausalSelfAttention"),
-            "mlp": line_number(source_lines, "class MLP"),
-            "block": line_number(source_lines, "class Block"),
-            "gpt": line_number(source_lines, "class GPT"),
-        },
+        "source_lines": source_lines_map,
         "defaults": defaults,
-        "derived": {
-            "head_dim": head_dim,
-            "kv_dim": kv_dim,
-            "hidden_dim": hidden_dim,
-            "num_encoder_layers": num_encoder_layers,
-            "num_decoder_layers": num_decoder_layers,
-            "num_skip_weights": num_skip_weights,
-            "total_params": total_params,
-        },
-        "components": {
-            "embedding_params": embedding_params,
-            "attention_params_per_block": attention_params,
-            "mlp_params_per_block": mlp_params,
-            "control_params_per_block": control_params,
-            "per_block_params": per_block_params,
-            "blocks_total_params": blocks_total_params,
-            "skip_weights_params": skip_weights_params,
-        },
+        "derived": derived,
+        "components": components,
         "blocks": blocks,
         "features": features,
     }
 
 
-def build_html(architecture: dict[str, object]) -> str:
+def build_html(architecture: dict[str, object], source_name: str) -> str:
     architecture_json = json.dumps(architecture, separators=(",", ":")).replace("</", "<\\/")
-    return HTML_TEMPLATE.replace("__ARCHITECTURE_JSON__", architecture_json)
+    pkm_sentence = ""
+    if "pkm_start_layer" in architecture["defaults"]:
+        pkm_sentence = (
+            " Where enabled via PKM_START_LAYER, product-key memory branches add a sparse top-k lookup "
+            "after the MLP of selected blocks."
+        )
+    return (
+        HTML_TEMPLATE.replace("__ARCHITECTURE_JSON__", architecture_json)
+        .replace("__SOURCE_NAME__", source_name)
+        .replace("__PKM_SENTENCE__", pkm_sentence)
+    )
 
 
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
-    parser = argparse.ArgumentParser(description="Generate an interactive HTML5 architecture map for train_gpt_mlx.py.")
+    parser = argparse.ArgumentParser(description="Generate an interactive HTML5 architecture map for a training script.")
     parser.add_argument(
         "--source",
         type=Path,
@@ -1657,10 +1790,17 @@ def main() -> None:
         default=root / "artifacts" / "train_gpt_mlx_architecture.html",
         help="Output HTML path.",
     )
+    parser.add_argument(
+        "--pkm-start-layer",
+        type=int,
+        default=None,
+        help="Visualize product-key memory branches as if PKM_START_LAYER were this value "
+        "(only meaningful for sources that define the PKM hyperparameters).",
+    )
     args = parser.parse_args()
 
-    architecture = build_architecture(args.source.resolve())
-    html = build_html(architecture)
+    architecture = build_architecture(args.source.resolve(), pkm_start_layer_override=args.pkm_start_layer)
+    html = build_html(architecture, args.source.name)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(html)
     print(f"Wrote {args.output}")

@@ -9,3 +9,7 @@ data/docs_selected.jsonl
 .mypy_cache/
 .venv
 logs/
+
+# Local training run artifacts
+final_model.pt
+final_model.lowbit.ptz
