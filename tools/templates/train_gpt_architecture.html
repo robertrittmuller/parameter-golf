@@ -473,6 +473,21 @@
         text-align: left;
       }
     }
+
+    @media (max-width: 600px) {
+      .shell {
+        padding: 16px;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .detail-text,
+      .footer-note {
+        overflow-wrap: anywhere;
+      }
+    }
   </style>
 </head>
 <body>
@@ -482,8 +497,8 @@
         <div class="eyebrow">Interactive Architecture Map</div>
         <h1>__SOURCE_NAME__</h1>
         <p class="subtitle">
-          A self-contained view of the training model: tied embeddings, a U-Net-like split transformer stack,
-          grouped-query attention, learned residual controls, and a decoder that consumes reversed skip states.__PKM_SENTENCE__
+          A self-contained view of the PyTorch training model: token embeddings, a U-Net-like depth split,
+          causal grouped-query attention, learned residual controls, and reversed skip states.__PKM_SENTENCE__
           Hover to inspect, click to pin, drag to pan, and use the controls to expose skip structure and parameter density.
         </p>
       </div>
@@ -503,7 +518,7 @@
           <div class="toolbar-note" id="toolbarNote"></div>
         </div>
         <div id="diagramWrap">
-          <svg id="overview" viewBox="0 0 1960 1100" aria-label="Architecture overview"></svg>
+          <svg id="overview" viewBox="0 0 2100 1100" aria-label="Architecture overview"></svg>
         </div>
       </div>
 
@@ -688,7 +703,9 @@
         w: 248,
         h: 104,
         params: architecture.components.embedding_params,
-        description: "The embedding table is learned once and later reused as the LM head weight matrix. The embedded activations are RMS-normalized immediately.",
+        description: architecture.defaults.tie_embeddings
+          ? "The embedding table is learned once and later reused as the LM head weight matrix. The embedded activations are RMS-normalized immediately."
+          : "The embedding table maps token ids to vectors and is separate from the LM head. The embedded activations are RMS-normalized immediately.",
       });
 
       nodes.push({
@@ -718,7 +735,8 @@
           h: blockH,
           params: block.params,
           block,
-          description: "Pre-normalized attention + ReLU^2 MLP block. Encoder blocks also push their outputs onto the skip stack.",
+          description: "Pre-normalized causal attention + ReLU^2 MLP block. Encoder blocks also push their outputs onto the skip stack."
+            + (block.pkm ? " This cell adds a normalized, scaled product-key memory residual after its MLP residual." : ""),
         });
       }
 
@@ -752,7 +770,7 @@
           description: (block.skip_from
             ? "Decoder block consumes a reversed encoder skip, then runs the same attention + MLP block."
             : "Odd layer counts leave the final decoder block without a matching skip input.")
-            + (block.pkm ? " This cell also carries an opt-in product-key memory lookup after its MLP." : ""),
+            + (block.pkm ? " This cell adds a normalized, scaled product-key memory residual after its MLP residual." : ""),
         });
       }
 
@@ -767,21 +785,23 @@
         w: 188,
         h: 76,
         params: 0,
-        description: "The final hidden state is RMS-normalized before the tied output projection is used inside the loss path.",
+        description: "In GPT.forward(), the final hidden state is RMS-normalized and flattened across batch and token positions before the vocabulary projection.",
       });
 
       nodes.push({
         id: "lm_head",
-        label: "Tied LM Head",
-        subtitle: "x @ tok_emb^T",
+        label: architecture.defaults.tie_embeddings ? "Tied LM Head" : "Separate LM Head",
+        subtitle: architecture.defaults.tie_embeddings ? "x @ tok_emb^T" : "x @ lm_head.weight^T",
         meta: `softcap ${architecture.defaults.logit_softcap}`,
         kind: "io",
         x: 1676,
         y: 80,
         w: 206,
         h: 100,
-        params: 0,
-        description: "No separate output matrix is created. The normalized activations multiply the embedding table transpose, and logits are softly capped before cross-entropy.",
+        params: architecture.components.output_head_params,
+        description: architecture.defaults.tie_embeddings
+          ? "In GPT.forward(), F.linear uses the embedding weights to project all flattened token states to vocabulary logits. A tanh softcap is applied before cross-entropy."
+          : "In GPT.forward(), a separate learned output matrix projects all flattened token states to vocabulary logits. A tanh softcap is applied before cross-entropy.",
       });
 
       nodes.push({
@@ -795,7 +815,7 @@
         w: 170,
         h: 76,
         params: 0,
-        description: "Training computes cross-entropy over flattened tokens, optionally chunking logits for memory control.",
+        description: "GPT.forward() materializes vocabulary logits for all flattened tokens, applies a tanh softcap, then computes mean cross-entropy in fp32 against flattened targets.",
       });
 
       return nodes;
@@ -877,11 +897,11 @@
     }
 
     function drawGrid(root) {
-      for (let x = 0; x <= 1960; x += 120) {
+      for (let x = 0; x <= 2100; x += 120) {
         root.appendChild(createSvg("line", { x1: x, y1: 0, x2: x, y2: 1100, class: "grid-line" }));
       }
       for (let y = 0; y <= 1100; y += 110) {
-        root.appendChild(createSvg("line", { x1: 0, y1: y, x2: 1960, y2: y, class: "grid-line" }));
+        root.appendChild(createSvg("line", { x1: 0, y1: y, x2: 2100, y2: y, class: "grid-line" }));
       }
     }
 
@@ -892,7 +912,7 @@
       title.textContent = "Topology: encoder stack pushes skips, decoder stack pops them in reverse";
       banner.appendChild(title);
       const subtitle = createSvg("text", { x: 496, y: 99, class: "banner-subtitle" });
-      subtitle.textContent = `Defaults: ${architecture.defaults.num_layers} layers = ${architecture.derived.num_encoder_layers} encoder + ${architecture.derived.num_decoder_layers} decoder`;
+      subtitle.textContent = `Configuration shown: ${architecture.defaults.num_layers} layers = ${architecture.derived.num_encoder_layers} encoder + ${architecture.derived.num_decoder_layers} decoder; PKM_START_LAYER=${architecture.derived.pkm_effective_start}`;
       banner.appendChild(subtitle);
       root.appendChild(banner);
     }
@@ -1043,14 +1063,15 @@
       if (state.selectedId === "model") {
         selectionCard.innerHTML = `
           <div class="detail-kicker">Whole Model</div>
-          <h2 class="detail-title">Baseline MLX GPT with skip-bridged depth</h2>
+          <h2 class="detail-title">PyTorch GPT with skip-bridged depth</h2>
           <p class="detail-text">
-            The stack is not a plain decoder-only transformer. It first runs an encoder half, saves intermediate
-            activations, then runs a decoder half that pops those activations in reverse through learned per-channel
-            skip weights. Every block also sees the original embedded input through <code>resid_mix</code>.
+            All blocks use causal self-attention. The encoder/decoder names refer to the depth split: the encoder
+            saves intermediate activations, then the decoder pops those activations in reverse through learned
+            per-channel skip weights. Every block also sees the normalized input embedding through <code>resid_mix</code>.
+            ${architecture.derived.pkm_branch_count ? `Active PKM branches: ${architecture.derived.pkm_branch_count}. Each adds a memory residual after the MLP residual.` : "PKM branches are disabled in this configuration."}
           </p>
           <div class="mini-stats">
-            <div class="mini-stat"><span class="label">Block Params</span><span class="value">${formatCompact(architecture.components.per_block_params)}</span></div>
+            <div class="mini-stat"><span class="label">Base Cell Params</span><span class="value">${formatCompact(architecture.components.per_block_params)}</span></div>
             <div class="mini-stat"><span class="label">Skip Params</span><span class="value">${formatInt(architecture.components.skip_weights_params)}</span></div>
             <div class="mini-stat"><span class="label">Embedding Share</span><span class="value">${formatPercent(architecture.components.embedding_params / total)}</span></div>
             <div class="mini-stat"><span class="label">Tied Output</span><span class="value">${architecture.defaults.tie_embeddings ? "yes" : "no"}</span></div>
@@ -1058,11 +1079,12 @@
           ${bars([
             { label: "All transformer blocks", value: architecture.components.blocks_total_params },
             { label: "Embedding matrix", value: architecture.components.embedding_params },
+            ...(architecture.components.output_head_params ? [{ label: "Separate output head", value: architecture.components.output_head_params }] : []),
             { label: "Skip weights", value: architecture.components.skip_weights_params },
           ], total)}
         `;
         renderBlockSchematic(null);
-        footerNote.textContent = `Source: ${architecture.source_path}. Generated from the script defaults and model definitions without importing torch or MLX.`;
+        footerNote.textContent = `Source: ${architecture.source_path}. Generated from source defaults with PKM_START_LAYER=${architecture.derived.pkm_effective_start}; source default=${architecture.derived.pkm_source_default_start}.`;
         toolbarNote.textContent = selectionSubtitle();
         return;
       }
@@ -1072,8 +1094,9 @@
         <h2 class="detail-title">${block.label}</h2>
         <p class="detail-text">
           Each block first blends its current state with the original embedded baseline <code>x0</code>, then runs
-          normalized attention and a ReLU squared MLP with learned per-channel output scales. The only topology change
-          between blocks is whether a reversed skip is added before the decoder block executes.
+          normalized causal attention and a ReLU squared MLP with learned per-channel output scales.
+          ${block.skip_from ? `A scaled skip from ${block.skip_from.label} is added before this block executes.` : "This block has no incoming encoder skip."}
+          ${block.pkm ? "After the MLP residual, this block adds <code>mem_scale * PKM(RMSNorm(x))</code>. PKM builds the full slot score grid, selects top-k scores, softmax-weights the retrieved values, and projects the result back to model width." : "This block has no PKM branch."}
         </p>
         <div class="mini-stats">
           <div class="mini-stat"><span class="label">Parameters</span><span class="value">${formatInt(block.params)}</span></div>
@@ -1081,6 +1104,7 @@
           <div class="mini-stat"><span class="label">Hidden MLP</span><span class="value">${architecture.derived.hidden_dim}</span></div>
           <div class="mini-stat"><span class="label">Skip Input</span><span class="value">${block.skip_from ? `from ${block.skip_from.label}` : "none"}</span></div>
           ${block.pkm ? `<div class="mini-stat"><span class="label">PKM Slots</span><span class="value">${formatInt(architecture.derived.pkm_slots_total)}</span></div>` : ""}
+          ${block.pkm ? `<div class="mini-stat"><span class="label">Rows per Token</span><span class="value">${architecture.derived.pkm_top_k_effective}</span></div>` : ""}
         </div>
         ${bars([
           { label: "Attention projections", value: architecture.components.attention_params_per_block },
@@ -1090,7 +1114,8 @@
         ], block.params)}
       `;
       renderBlockSchematic(block);
-      footerNote.textContent = `Zero-initialized attention and MLP output projections make the initial block behavior close to identity, which is useful when probing architectural changes.`;
+      footerNote.textContent = `Attention and MLP output projections start at zero; resid_mix initially passes x through.`
+        + (block.pkm ? " The PKM output projection also starts at zero, while mem_scale starts at one." : "");
       toolbarNote.textContent = selectionSubtitle();
     }
 
@@ -1099,12 +1124,14 @@
         input: {
           kicker: "Input Path",
           title: "Token ids enter as dense sequences",
-          text: "The loader emits `(batch, seq_len)` integer tensors. The sequence length is fixed by the training hyperparameters, so architecture changes that affect context length need to account for batching and chunking logic elsewhere in the script.",
+          text: "The loader emits `(batch, seq_len)` integer tensors. GPT.forward() embeds and normalizes these tokens, then preserves that normalized state as x0 for every block.",
         },
         tok_emb: {
-          kicker: "Shared Weights",
-          title: "Embedding table doubles as the output head",
-          text: "This is the cheapest large matrix in the model because it is used twice: once for lookup and once for the final projection. Any vocabulary or width change immediately affects both ends of the network.",
+          kicker: architecture.defaults.tie_embeddings ? "Shared Weights" : "Input Embeddings",
+          title: architecture.defaults.tie_embeddings ? "Embedding table doubles as the output head" : "Separate input and output matrices",
+          text: architecture.defaults.tie_embeddings
+            ? "The same learned table serves token lookup and the final vocabulary projection, so it is counted once. Any vocabulary or width change affects both ends of the network."
+            : "The token embedding and output head have separate learned weights. Each matrix has vocab_size * model_dim parameters, and both count toward the model total.",
         },
         x0_bus: {
           kicker: "Reference Stream",
@@ -1118,18 +1145,20 @@
         },
         final_norm: {
           kicker: "Final Projection Prep",
-          title: "Weightless RMSNorm before the tied head",
-          text: "This normalizes the hidden state without adding another learned vector. In this script the output path stays as lean as possible.",
+          title: "Weightless RMSNorm before the output head",
+          text: "GPT.forward() normalizes the final hidden state without adding learned weights, then reshapes it to `(batch * seq_len, model_dim)` for the vocabulary projection.",
         },
         lm_head: {
           kicker: "Output Path",
-          title: "Tied projection with a soft logit cap",
-          text: "The LM head is implemented inside `loss()` by multiplying against `tok_emb.weight.T` and applying a tanh softcap before cross-entropy. That cap is a stabilizing knob worth preserving if you widen the model.",
+          title: architecture.defaults.tie_embeddings ? "Tied projection with a soft logit cap" : "Separate projection with a soft logit cap",
+          text: architecture.defaults.tie_embeddings
+            ? "Inside GPT.forward(), F.linear(x, tok_emb.weight) projects all flattened token states to vocabulary logits. The script applies `softcap * tanh(logits / softcap)` before cross-entropy."
+            : "Inside GPT.forward(), lm_head(x) projects all flattened token states through a separate learned matrix. The script applies `softcap * tanh(logits / softcap)` before cross-entropy.",
         },
         logits: {
           kicker: "Training Objective",
-          title: "Cross-entropy can be chunked for memory",
-          text: "Chunking the logit projection does not alter topology, but it matters when experimenting with wider hidden states or larger sequence lengths on memory-limited machines.",
+          title: "Full vocabulary logits and mean cross-entropy",
+          text: "GPT.forward() creates the full `(batch * seq_len, vocab_size)` logit matrix, applies the tanh softcap, then calls F.cross_entropy(logits.float(), flattened_targets, reduction=\"mean\"). This PyTorch path has no logit chunking option.",
         },
       };
       const info = descriptions[id];
@@ -1197,7 +1226,7 @@
         "font-family": "SFMono-Regular, Roboto Mono, Menlo, monospace",
       });
       stageMeta.textContent = block
-        ? `global_index=${block.global_index + 1}/${architecture.defaults.num_layers} head_dim=${architecture.derived.head_dim} hidden=${architecture.derived.hidden_dim}`
+        ? `global_index=${block.global_index} head_dim=${architecture.derived.head_dim} hidden=${architecture.derived.hidden_dim}`
         : `shared cell used by ${architecture.defaults.num_layers} blocks`;
       root.appendChild(stageMeta);
 
@@ -1225,8 +1254,8 @@
           w: 160,
           h: 56,
           fill: "var(--io-soft)",
-          label: "PKM Lookup",
-          meta: `top-${architecture.defaults.pkm_top_k} of ${formatInt(architecture.derived.pkm_slots_total)}`,
+          label: "PKM + Residual",
+          meta: `RMSNorm -> top-${architecture.derived.pkm_top_k_effective}`,
         });
       }
 

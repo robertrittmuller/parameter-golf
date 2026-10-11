@@ -35,6 +35,14 @@ OPTIONAL_DEFAULTS = {
     "pkm_top_k",
 }
 
+EXPORT_DEFAULTS = {
+    "LOWBIT_KEEP_FLOAT_MAX_NUMEL",
+    "LOWBIT_KEEP_FLOAT_STORE_DTYPE",
+    "LOWBIT_PER_ROW_SCALE_DTYPE",
+    "LOWBIT_PKM_BITS",
+}
+FLOAT_DTYPE_BYTES = {"float16": 2, "bfloat16": 2, "float32": 4}
+
 
 def parse_default_value(node: ast.AST):
     if isinstance(node, ast.Constant):
@@ -79,6 +87,53 @@ def extract_defaults(source_text: str) -> dict[str, int | float | bool]:
     return defaults
 
 
+def extract_export_defaults(source_text: str) -> dict[str, int | str]:
+    """Read the PyTorch export policy without importing or executing the trainer."""
+    defaults: dict[str, int | str] = {}
+    for stmt in ast.parse(source_text).body:
+        if not isinstance(stmt, ast.Assign) or len(stmt.targets) != 1:
+            continue
+        target = stmt.targets[0]
+        if not isinstance(target, ast.Name) or target.id not in EXPORT_DEFAULTS:
+            continue
+        value = stmt.value
+        if target.id.endswith("DTYPE"):
+            if not (
+                isinstance(value, ast.Attribute) and isinstance(value.value, ast.Name)
+                and value.value.id == "torch" and value.attr in FLOAT_DTYPE_BYTES
+            ):
+                raise ValueError(f"Unsupported export dtype: {ast.dump(value)}")
+            defaults[target.id] = value.attr
+        else:
+            defaults[target.id] = int(parse_default_value(value))
+    missing = EXPORT_DEFAULTS - defaults.keys()
+    if missing:
+        raise ValueError(f"Failed to extract export defaults for: {', '.join(sorted(missing))}")
+    return defaults
+
+
+def pkm_value_payload(slots: int, value_dim: int, export_defaults: dict[str, int | str]) -> dict[str, object]:
+    """Value-table tensor bytes before torch.save metadata and compression.
+
+    The default keep-name patterns do not match PKM values. Small tables pass
+    through in the float storage dtype; large tables use int8 containers even
+    when their quantization levels use fewer than eight bits.
+    """
+    numel = slots * value_dim
+    quantized = numel > int(export_defaults["LOWBIT_KEEP_FLOAT_MAX_NUMEL"])
+    storage_dtype = "int8" if quantized else str(export_defaults["LOWBIT_KEEP_FLOAT_STORE_DTYPE"])
+    value_bytes = numel * (1 if quantized else FLOAT_DTYPE_BYTES[storage_dtype])
+    scale_bytes = slots * FLOAT_DTYPE_BYTES[str(export_defaults["LOWBIT_PER_ROW_SCALE_DTYPE"])] if quantized else 0
+    return {
+        "pkm_value_export_quantized": quantized,
+        "pkm_value_storage_dtype": storage_dtype,
+        "pkm_value_quantization_bits": int(export_defaults["LOWBIT_PKM_BITS"]) if quantized else None,
+        "pkm_value_tensor_bytes_per_branch": value_bytes,
+        "pkm_value_scale_bytes_per_branch": scale_bytes,
+        "pkm_value_payload_bytes_per_branch": value_bytes + scale_bytes,
+    }
+
+
 def line_number(source_lines: list[str], prefix: str) -> int:
     for idx, line in enumerate(source_lines, start=1):
         if line.startswith(prefix):
@@ -115,7 +170,8 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
     pkm_effective_start = pkm_source_start if pkm_start_layer_override is None else int(pkm_start_layer_override)
     pkm_params_per_branch = 0
     pkm_slots_total = 0
-    pkm_value_bytes_int4 = 0
+    export_defaults = {}
+    pkm_payload = {}
     if has_pkm_defaults:
         slots_per_side = int(defaults.get("pkm_slots_per_side", 128))
         subkey_dim = int(defaults.get("pkm_subkey_dim", 64))
@@ -129,7 +185,8 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
             + dim                                # mem_scale per-channel gate
             + 1                                  # q_gain temperature
         )
-        pkm_value_bytes_int4 = (pkm_slots_total * value_dim) // 2  # int4 packing
+        export_defaults = extract_export_defaults(source_text)
+        pkm_payload = pkm_value_payload(pkm_slots_total, value_dim, export_defaults)
 
     blocks: list[dict[str, object]] = []
     pkm_branch_count = 0
@@ -160,7 +217,8 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
         )
 
     blocks_total_params = (per_block_params * num_layers) + (pkm_params_per_branch * pkm_branch_count)
-    total_params = embedding_params + skip_weights_params + blocks_total_params
+    output_head_params = embedding_params if has_pkm_defaults and not defaults["tie_embeddings"] else 0
+    total_params = embedding_params + output_head_params + skip_weights_params + blocks_total_params
 
     features = [
         {
@@ -181,7 +239,8 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
             "title": "Per-block parameter hotspot",
             "body": (
                 f"The MLP contributes {mlp_params:,} parameters per block, or "
-                f"{(mlp_params / per_block_params) * 100:.1f}% of block parameters."
+                f"{(mlp_params / per_block_params) * 100:.1f}% of block parameters"
+                + (" before adding any optional PKM branch." if has_pkm_defaults else ".")
             ),
         },
         {
@@ -192,10 +251,13 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
             ),
         },
         {
-            "title": "Shared embedding/output matrix",
+            "title": "Shared embedding/output matrix" if defaults["tie_embeddings"] else "Separate embedding and output matrices",
             "body": (
                 f"The embedding table holds {embedding_params:,} parameters and is reused as the output head, "
                 "so vocabulary or width changes affect both ends of the model."
+            ) if defaults["tie_embeddings"] else (
+                f"The embedding table and the separate output head each hold {embedding_params:,} parameters. "
+                "Both matrices count toward the model total."
             ),
         },
         {
@@ -205,46 +267,68 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
         {
             "title": "Normalized rotary attention",
             "body": (
-                f"Queries and keys are RMS-normalized before RoPE, then scaled by per-head `q_gain` "
+                f"Queries and keys are RMS-normalized before RoPE. Only queries are then scaled by per-head `q_gain` "
                 f"initialized to {defaults['qk_gain_init']}."
             ),
         },
     ]
 
     if has_pkm_defaults:
+        pkm_status = (
+            f"Active PKM branches: {pkm_branch_count}, starting at zero-based block index {pkm_effective_start}. "
+            "Each runs after its block's MLP residual. "
+            if pkm_branch_count else
+            f"No memory branches are active with PKM_START_LAYER={pkm_effective_start}. "
+        )
+        if pkm_payload["pkm_value_export_quantized"]:
+            export_description = (
+                f"The source default LOWBIT_PKM_BITS={export_defaults['LOWBIT_PKM_BITS']} sets the quantization levels, "
+                "but quantized values are stored in torch.int8 containers, one byte per value; there is no bit packing. "
+                f"Each branch's value table uses {pkm_payload['pkm_value_tensor_bytes_per_branch']:,} value bytes plus "
+                f"{pkm_payload['pkm_value_scale_bytes_per_branch']:,} bytes of {export_defaults['LOWBIT_PER_ROW_SCALE_DTYPE']} "
+                f"row scales, or {pkm_payload['pkm_value_payload_bytes_per_branch']:,} raw tensor bytes. "
+            )
+        else:
+            export_description = (
+                f"This table has {pkm_slots_total * value_dim:,} values, at or below the source's "
+                f"{export_defaults['LOWBIT_KEEP_FLOAT_MAX_NUMEL']:,}-element keep-float threshold. "
+                f"It passes through as {pkm_payload['pkm_value_storage_dtype']}, using "
+                f"{pkm_payload['pkm_value_payload_bytes_per_branch']:,} bytes per branch with no quantization scales. "
+            )
+        export_description += (
+            "These are estimates under the source export defaults. torch.save adds serialization metadata, "
+            "then zstd (or zlib when zstd is unavailable) compresses the payload; final file size depends on the weights."
+        )
         features.extend(
             [
                 {
                     "title": "Product-key memory branches (opt-in)",
                     "body": (
-                        f"Blocks from index {pkm_effective_start} carry a sparse lookup after their MLP: "
-                        f"{pkm_slots_total:,} slots scored as an outer sum of two subkey matmuls, so addressing costs "
-                        "O(C1+C2) instead of one giant key matrix. Rationale: bits-per-byte is memorization-heavy, "
-                        "and a retrieved table buys recall capacity per byte that dense width cannot match."
+                        pkm_status
+                        + "Factorized keys use two small subkey matmuls, but the implementation materializes the full "
+                        f"C1 x C2 grid of {pkm_slots_total:,} scores per token and searches it with top-k. "
+                        "Score-grid construction and storage scale with C1*C2; only the subsequent value gather is sparse."
                     ),
                 },
                 {
-                    "title": "Why PKM trains on AdamW, not Muon",
+                    "title": "PKM optimizer routing",
                     "body": (
-                        "Top-k retrieval produces row-sparse gradients: each step touches only k of N value rows. "
-                        "Muon orthogonalizes dense update matrices and assumes gradient density, so PKM tensors route "
-                        "to AdamW instead, with the value table on an embedding-style learning rate."
+                        f"Each token gathers up to {min(int(defaults['pkm_top_k']), pkm_slots_total)} value rows; "
+                        "a batch can select many more rows. The value table and PKM query/output projections and subkeys "
+                        "use AdamW, with separate learning rates for the values and other PKM matrices. "
+                        "The scalar q_gain and per-channel mem_scale join the scalar AdamW group."
                     ),
                 },
                 {
-                    "title": "int4 value-table export",
-                    "body": (
-                        "Retrieved rows pass through softmax weights rather than dot products, so per-row quantization "
-                        "noise does not compound; the table tolerates fewer bits than the MLP floor. The lowbit exporter "
-                        f"gains a dedicated 'pkm' category ({pkm_value_bytes_int4:,} bytes for this table at int4), and the "
-                        "quantize/dequantize roundtrip measured under 0.002 bpb of drift."
-                    ),
+                    "title": "Value-table export: tensor bytes before compression",
+                    "body": export_description,
                 },
                 {
                     "title": "fp32 retrieval under autocast",
                     "body": (
-                        "The normalize/score/softmax path runs in fp32 even when the body computes in bf16: A/B runs showed "
-                        "fused low-precision retrieval measurably degraded training, so the precision here buys more than it costs."
+                        "PKM disables CUDA autocast and computes the query projection, normalized subkey scores, "
+                        "full score grid, top-k softmax and weighted value sum in fp32. The mixed values are then cast "
+                        "to the residual stream dtype before the output projection."
                     ),
                 },
                 {
@@ -291,13 +375,15 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
                 "pkm_source_default_start": pkm_source_start,
                 "pkm_params_per_branch": pkm_params_per_branch,
                 "pkm_slots_total": pkm_slots_total,
-                "pkm_value_bytes_int4": pkm_value_bytes_int4,
+                "pkm_top_k_effective": min(int(defaults["pkm_top_k"]), pkm_slots_total),
                 "pkm_branch_count": pkm_branch_count,
+                **pkm_payload,
             }
         )
         components["pkm_params_per_branch"] = pkm_params_per_branch
+        components["output_head_params"] = output_head_params
 
-    return {
+    architecture = {
         "source_path": str(source_path),
         "source_lines": source_lines_map,
         "defaults": defaults,
@@ -306,6 +392,9 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
         "blocks": blocks,
         "features": features,
     }
+    if has_pkm_defaults:
+        architecture["export_defaults"] = export_defaults
+    return architecture
 
 
 def build_html(architecture: dict[str, object], source_name: str) -> str:
@@ -313,10 +402,20 @@ def build_html(architecture: dict[str, object], source_name: str) -> str:
     architecture_json = json.dumps(architecture, separators=(",", ":")).replace("</", "<\\/")
     pkm_sentence = ""
     if "pkm_start_layer" in architecture["defaults"]:
-        pkm_sentence = (
-            " Where enabled via PKM_START_LAYER, product-key memory branches add a sparse top-k lookup "
-            "after the MLP of selected blocks."
-        )
+        derived = architecture["derived"]
+        pkm_sentence = f" This view uses PKM_START_LAYER={derived['pkm_effective_start']}."
+        if derived["pkm_effective_start"] != derived["pkm_source_default_start"]:
+            pkm_sentence += f" It overrides the source default of {derived['pkm_source_default_start']}."
+        if derived["pkm_branch_count"]:
+            branch_word = "branch" if derived["pkm_branch_count"] == 1 else "branches"
+            pkm_sentence += (
+                f" PKM runs after the MLP residual from Block {derived['pkm_effective_start'] + 1} "
+                f"(zero-based index {derived['pkm_effective_start']}; {derived['pkm_branch_count']} active {branch_word})."
+            )
+        else:
+            pkm_sentence += " No product-key memory branches are active."
+        if derived["pkm_source_default_start"] == -1:
+            pkm_sentence += " PKM is disabled by default in the training script."
     return (
         template_path.read_text().replace("__ARCHITECTURE_JSON__", architecture_json)
         .replace("__SOURCE_NAME__", source_name)

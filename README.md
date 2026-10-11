@@ -108,6 +108,16 @@ This writes `artifacts/train_gpt_mlx_architecture.html`, a self-contained archit
 
 The MLX interface template lives in `tools/templates/train_gpt_mlx_architecture.html`. The generator reads the training script’s defaults and embeds the architecture data into the standalone artifact. The PyTorch/product-key-memory interface is preserved separately in `tools/templates/train_gpt_architecture.html`.
 
+To reproduce the PyTorch example with PKM enabled in the last block (zero-based index 8):
+
+```bash
+python3 tools/generate_train_gpt_mlx_viz.py \
+  --source train_gpt.py --pkm-start-layer 8 \
+  --output artifacts/train_gpt_architecture.html
+```
+
+The training script defaults to `PKM_START_LAYER=-1`, which disables PKM; omit `--pkm-start-layer` to visualize that baseline. The PyTorch page explains the full product-key score grid and reports value-table tensor bytes under the source export defaults, before serialization metadata and compression. Low-bit quantization levels are stored in `torch.int8` containers, without bit packing.
+
 ### Scaling Up to a Remote Machine
 
 Once you're happy with your local tests, or you want more compute, switch to a remote CUDA machine.
