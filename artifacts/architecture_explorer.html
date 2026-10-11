@@ -223,6 +223,37 @@
     .swatch { width:7px; height:7px; display:inline-block; border-radius:1px; flex-shrink:0; }
     .budget-note { background:#0c141e; padding:16px; margin-top:22px; border-radius:6px; color:var(--muted); font-size:12px; line-height:1.9; }
     .budget-note strong { color:var(--text); font-weight:500; }
+    .configuration { display:flex; align-items:center; gap:26px; padding:20px 23px; margin:0 0 20px; border:1px solid #7ab8fa35; border-radius:10px; background:linear-gradient(110deg,#7ab8fa0b,#101722); }
+    .model-picker { width:320px; max-width:100%; flex-shrink:0; color:var(--blue); font:10px var(--mono); text-transform:uppercase; letter-spacing:1px; }
+    .model-picker select { display:block; width:100%; margin-top:9px; font:13px var(--sans); letter-spacing:0; }
+    .configuration-copy { min-width:0; }
+    .configuration-copy strong { display:block; font-size:13px; font-weight:500; margin-bottom:4px; }
+    .configuration-copy p { margin:0; color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
+    .pkm-marker { fill:var(--blue); font:8px var(--mono); letter-spacing:.5px; }
+    .mini-bar span:nth-child(4) { background:var(--blue); }
+    .pkm-layout { display:grid; grid-template-columns:minmax(0,1fr) 326px; gap:20px; align-items:start; }
+    .pkm-flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:20px 23px; border-bottom:1px solid var(--line); }
+    .pkm-phase { text-align:left; font-size:11px; padding:11px; background:#0d1520; }
+    .pkm-phase span { color:var(--dim); font:10px var(--mono); display:block; margin-bottom:4px; }
+    .pkm-phase[aria-pressed="true"] { color:var(--blue); border-color:var(--blue); background:#7ab8fa12; box-shadow:0 0 20px #7ab8fa0a; }
+    .pkm-controls { display:flex; flex-wrap:wrap; gap:24px; padding:20px 23px; border-bottom:1px solid var(--line); }
+    .pkm-controls label { flex:1; min-width:180px; }
+    .pkm-controls .range-label { margin:0 0 8px; }
+    .pkm-viz { padding:23px; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(170px,.8fr); gap:25px; }
+    .pkm-grid { width:100%; aspect-ratio:1; display:block; image-rendering:pixelated; border:1px solid #304153; border-radius:5px; background:#0b111a; transition:opacity .3s; }
+    .subkey-label { display:flex; justify-content:space-between; font:10px var(--mono); color:var(--muted); margin:18px 0 7px; }
+    .subkey-strip { display:flex; gap:1px; height:20px; }
+    .subkey-strip span { flex:1; min-width:0; background:var(--blue); }
+    .pkm-row-list { display:grid; gap:9px; max-height:520px; overflow:auto; padding-right:3px; }
+    .pkm-row { display:grid; grid-template-columns:52px 1fr 35px; gap:8px; align-items:center; font:10px var(--mono); color:var(--muted); }
+    .pkm-row .weight-fill { background:var(--blue); }
+    .pkm-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:20px 23px; border-top:1px solid var(--line); background:#0d141e; }
+    .pkm-fact strong { display:block; font:17px var(--mono); color:var(--blue); }
+    .pkm-fact span { font-size:10px; color:var(--muted); }
+    .pkm-empty { padding:36px; max-width:720px; }
+    .pkm-empty h3 { font-size:24px; font-weight:500; margin:0 0 12px; }
+    .pkm-empty p { color:var(--muted); line-height:1.9; }
+    .implementation-notes { margin-top:20px; }
     footer { padding:24px 0 28px; margin-top:26px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; color:var(--dim); font:10px/1.8 var(--mono); flex-wrap:wrap; }
     .no-motion *, .no-motion *::before,.no-motion *::after { animation:none!important; transition:none!important; }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
@@ -233,6 +264,10 @@
     @media (max-width:560px) { .rope-layout { grid-template-columns:1fr; gap:18px; padding:20px; } .rope-controls { grid-column:auto; } }
     @media (max-width:380px) { .tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 18px; } .tab { text-align:left; font-size:12px; padding:11px 0; } }
     @media (max-width:560px) { .shell { padding:0 16px; } .topbar { min-height:72px; } .brand-sub,.brand-divider { display:none; } .top-actions { gap:0; } .quiet-button { font-size:10px; padding:7px; } .hero { padding:30px 0 23px; } h1 { letter-spacing:-1.6px; } .hero p { font-size:13px; } .stats { grid-template-columns:1fr 1fr; margin-bottom:16px; } .stat { padding:16px; } .stat:nth-child(2) { border-right:0; } .stat:nth-child(-n+2) { border-bottom:1px solid var(--line); } .stat-value { font-size:23px; } .stat-value small { font-size:10px; } .tabs { gap:0; justify-content:space-between; } .tab { font-size:11px; } .tab span { display:none; } .panel-heading,.toolbar { padding:16px; } .transport { padding:16px; } .transport-meta { gap:8px; } .insight-grid { grid-template-columns:1fr; gap:0; } .insight { padding:18px 0; } .view-intro { align-items:start; flex-direction:column; } .view-intro h2 { font-size:25px; } .lab-content { padding:16px; } .block-step { padding:14px 12px; gap:10px; } .step-copy small { font-size:9px; } .step-num { padding-right:9px; } .step-shape { font-size:9px; } .attention-viz { grid-template-columns:1fr; gap:16px; padding:0 18px 20px; } .attention-controls { padding:20px 18px 8px; } .budget-summary { padding:20px; gap:14px; } .budget-big { font-size:26px; } .budget-chart { padding:20px 16px; } .budget-table { font-size:10px; } .budget-table th { font-size:9px; } .table-select { font-size:10px; } }
+    @media (min-width:1450px) { .pkm-layout { grid-template-columns:minmax(0,1fr) 360px; } }
+    @media (max-width:1100px) { .pkm-layout { grid-template-columns:minmax(0,1fr) 290px; } .pkm-viz { grid-template-columns:1fr; } }
+    @media (max-width:850px) { .pkm-layout { grid-template-columns:1fr; } .pkm-viz { grid-template-columns:minmax(0,1.3fr) minmax(170px,.8fr); } }
+    @media (max-width:680px) { .configuration { flex-direction:column; align-items:stretch; gap:15px; padding:18px; } .model-picker { width:100%; } .tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 18px; } .tab { text-align:left; } .pkm-viz { grid-template-columns:1fr; padding:18px; } .pkm-flow { grid-template-columns:repeat(2,minmax(0,1fr)); padding:18px; } .pkm-controls { padding:18px; } .pkm-empty { padding:24px; } .step-copy { min-width:0; } .step-copy small { overflow-wrap:anywhere; } }
   </style>
 </head>
 <body>
@@ -250,19 +285,21 @@
   <div class="shell">
     <header class="topbar">
       <div class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg></span>Parameter Golf<span class="brand-divider"></span><span class="brand-sub">Architecture explorer</span></div>
-      <div class="top-actions"><span class="source-badge"><span class="status-dot"></span>train_gpt_mlx.py / baseline</span><button class="quiet-button" id="motionToggle" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-motion"/></svg><span>Motion on</span></button></div>
+      <div class="top-actions"><span class="source-badge"><span class="status-dot"></span><span id="sourceBadge"></span></span><button class="quiet-button" id="motionToggle" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-motion"/></svg><span>Motion on</span></button></div>
     </header>
     <main>
     <section class="hero">
-      <div><div class="eyebrow">Inside the MLX language model</div><h1>Small model.<br><span>Deep connections.</span></h1><p>Trace the journey from a token to a prediction. Explore the attention, residual streams, and skip connections that make every parameter count.</p></div>
-      <div class="hero-module" aria-hidden="true"><svg class="chip-graphic" viewBox="0 0 106 112"><defs><radialGradient id="chipGlow"><stop stop-color="#7de8c1" stop-opacity=".16"/><stop offset="1" stop-color="#7de8c1" stop-opacity="0"/></radialGradient></defs><circle cx="53" cy="56" r="57" fill="url(#chipGlow)"/><g class="orbit" fill="none" stroke="currentColor" stroke-opacity=".25"><circle cx="53" cy="56" r="49" stroke-dasharray="2 9"/><circle cx="53" cy="7" r="2" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-opacity=".65"><path d="m53 25 27 15v31L53 87 26 71V40Z"/><path d="m26 40 27 16 27-16M53 56v31"/><path d="m53 35 17 10v20L53 75 36 65V45Z" stroke-opacity=".35"/></g><circle cx="53" cy="56" r="3" fill="currentColor"/></svg><div class="module-copy"><strong>MLX / GPT</strong>CAUSAL TRANSFORMER<br><span>Apple Silicon native</span><br>DEPTH + WEIGHT SHARING</div></div>
+      <div><div class="eyebrow" id="modelEyebrow">Inside the language model</div><h1>Small model.<br><span>Deep connections.</span></h1><p>Trace the journey from a token to a prediction. Explore attention, residual streams, skip connections, and product-key memory across both implementations.</p></div>
+      <div class="hero-module" aria-hidden="true"><svg class="chip-graphic" viewBox="0 0 106 112"><defs><radialGradient id="chipGlow"><stop stop-color="#7de8c1" stop-opacity=".16"/><stop offset="1" stop-color="#7de8c1" stop-opacity="0"/></radialGradient></defs><circle cx="53" cy="56" r="57" fill="url(#chipGlow)"/><g class="orbit" fill="none" stroke="currentColor" stroke-opacity=".25"><circle cx="53" cy="56" r="49" stroke-dasharray="2 9"/><circle cx="53" cy="7" r="2" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-opacity=".65"><path d="m53 25 27 15v31L53 87 26 71V40Z"/><path d="m26 40 27 16 27-16M53 56v31"/><path d="m53 35 17 10v20L53 75 36 65V45Z" stroke-opacity=".35"/></g><circle cx="53" cy="56" r="3" fill="currentColor"/></svg><div class="module-copy" id="moduleCopy"></div></div>
     </section>
-    <div class="stats" id="stats" aria-label="Baseline model configuration"></div>
+    <section class="configuration" aria-label="Model configuration"><label class="model-picker" for="modelSelect">Model configuration<select id="modelSelect"></select></label><div class="configuration-copy" aria-live="polite"><strong id="configurationTitle"></strong><p id="configurationNote"></p></div></section>
+    <div class="stats" id="stats" aria-label="Selected model configuration"></div>
     <nav class="tabs" role="tablist" aria-label="Architecture views">
       <button class="tab" id="tab-overview" role="tab" aria-selected="true" aria-controls="view-overview" data-view="overview"><span>01</span>Model overview</button>
       <button class="tab" id="tab-block" role="tab" aria-selected="false" aria-controls="view-block" data-view="block" tabindex="-1"><span>02</span>Inside a block</button>
       <button class="tab" id="tab-attention" role="tab" aria-selected="false" aria-controls="view-attention" data-view="attention" tabindex="-1"><span>03</span>Attention lab</button>
       <button class="tab" id="tab-budget" role="tab" aria-selected="false" aria-controls="view-budget" data-view="budget" tabindex="-1"><span>04</span>Parameter budget</button>
+      <button class="tab" id="tab-pkm" role="tab" aria-selected="false" aria-controls="view-pkm" data-view="pkm" tabindex="-1"><span>05</span>PKM lab</button>
     </nav>
 
     <section id="view-overview" role="tabpanel" aria-labelledby="tab-overview">
@@ -283,7 +320,7 @@
     </section>
 
     <section id="view-block" role="tabpanel" aria-labelledby="tab-block" hidden>
-      <div class="view-intro"><div><h2>One block. Two transformations.</h2><p>Each block mixes in the initial state, gathers context with attention, then transforms features with a squared-ReLU MLP.</p></div><label>Inspect<select id="blockSelect" aria-label="Select transformer block"></select></label></div>
+      <div class="view-intro"><div><h2 id="blockIntroTitle">Inside the transformer cell.</h2><p id="blockIntroText"></p></div><label>Inspect<select id="blockSelect" aria-label="Select transformer block"></select></label></div>
       <div class="workspace"><div class="panel"><div class="panel-heading"><div><h2 id="blockTitle">Transformer cell</h2><p>Select an operation to see what changes</p></div><button class="quiet-button" id="blockPlay"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Animate block</span></button></div><div class="lab-content"><div class="block-steps" id="blockSteps"></div><p class="residual-note"><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg><span>The residual stream keeps the original signal and adds each branch’s contribution. The width returns to the model dimension after every branch.</span></p></div></div><aside class="panel inspector"><div class="panel-heading"><h2>Operation detail</h2><span class="tag mint" id="operationCount">01 / 06</span></div><div class="inspector-body" id="blockInspector" aria-live="polite"></div></aside></div>
     </section>
 
@@ -295,15 +332,36 @@
 
     <section id="view-budget" role="tabpanel" aria-labelledby="tab-budget" hidden>
       <div class="view-intro"><div><h2>Where do the parameters go?</h2><p>Adjust a hypothetical configuration. Watch depth, width, and MLP expansion change the model’s parameter footprint.</p></div><span class="tag">WHAT-IF CONFIGURATION</span></div>
-      <div class="budget-grid"><div class="panel"><div class="panel-heading"><h2>Architecture controls</h2></div><div class="budget-controls"><label class="range-label" for="budgetDepth"><span>Transformer blocks</span><output id="depthValue"></output></label><input id="budgetDepth" type="range" min="2" max="16" step="1"><label class="range-label" for="budgetWidth"><span>Model width</span><output id="widthValue"></output></label><input id="budgetWidth" type="range" min="128" max="1024" step="128"><label class="range-label" for="budgetMlp"><span>MLP expansion</span><output id="mlpValue"></output></label><input id="budgetMlp" type="range" min="1" max="6" step="1"><label class="select-row">Stored weight precision<select id="precision"><option value="32">FP32</option><option value="16">FP16</option><option value="8" selected>INT8</option><option value="6">INT6</option><option value="4">INT4</option></select></label><button class="quiet-button full-button" id="budgetReset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Restore baseline</button><p class="viz-footnote" id="budgetFixed"></p></div></div><div class="panel"><div class="budget-summary"><div><div class="kicker">Total parameters</div><div class="budget-big" id="budgetTotal"></div><p id="budgetDelta"></p></div><div><div class="kicker">Raw weight estimate</div><div class="budget-big" id="budgetBytes"></div><p id="budgetPrecisionNote"></p></div></div><div class="budget-chart"><div class="control-label"><span>PARAMETER ALLOCATION</span><span id="budgetSplit"></span></div><div class="stacked" id="budgetStack" role="group" aria-label="Select a parameter category"></div><table class="budget-table"><thead><tr><th>Component</th><th>Parameters</th><th>Share</th></tr></thead><tbody id="budgetTable"></tbody></table><div class="budget-note" id="budgetNote" aria-live="polite"></div><p class="viz-footnote">Weight estimates assume uniform storage and exclude scales, metadata, compression, and runtime activations. The exported challenge artifact uses its own storage scheme; this is not a prediction of its file size.</p></div></div></div>
+      <div class="budget-grid"><div class="panel"><div class="panel-heading"><h2>Architecture controls</h2></div><div class="budget-controls"><label class="range-label" for="budgetDepth"><span>Transformer blocks</span><output id="depthValue"></output></label><input id="budgetDepth" type="range" min="2" max="16" step="1"><label class="range-label" for="budgetWidth"><span>Model width</span><output id="widthValue"></output></label><input id="budgetWidth" type="range" min="128" max="1024" step="128"><label class="range-label" for="budgetMlp"><span>MLP expansion</span><output id="mlpValue"></output></label><input id="budgetMlp" type="range" min="1" max="6" step="1"><label class="select-row">Ideal bits per weight<select id="precision"><option value="32">FP32</option><option value="16">FP16</option><option value="8" selected>8 bits</option><option value="6">6 bits (ideal)</option><option value="4">4 bits (ideal)</option></select></label><button class="quiet-button full-button" id="budgetReset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Restore configuration</button><p class="viz-footnote" id="budgetFixed"></p></div></div><div class="panel"><div class="budget-summary"><div><div class="kicker">Total parameters</div><div class="budget-big" id="budgetTotal"></div><p id="budgetDelta"></p></div><div><div class="kicker">Uniform storage floor</div><div class="budget-big" id="budgetBytes"></div><p id="budgetPrecisionNote"></p></div></div><div class="budget-chart"><div class="control-label"><span>PARAMETER ALLOCATION</span><span id="budgetSplit"></span></div><div class="stacked" id="budgetStack" role="group" aria-label="Select a parameter category"></div><table class="budget-table"><thead><tr><th>Component</th><th>Parameters</th><th>Share</th></tr></thead><tbody id="budgetTable"></tbody></table><div class="budget-note" id="budgetNote" aria-live="polite"></div><p class="viz-footnote">Weight estimates assume uniform storage and exclude scales, metadata, compression, and runtime activations. The exported challenge artifact uses its own storage scheme; this is not a prediction of its file size.</p></div></div></div>
+    </section>
+    <section id="view-pkm" role="tabpanel" aria-labelledby="tab-pkm" hidden>
+      <div class="view-intro"><div><h2>Memory, one lookup at a time.</h2><p>Follow the two subkey scores into a full product-key grid, then watch top-k retrieval turn selected rows into a residual update.</p></div><span class="tag">ILLUSTRATIVE RETRIEVAL</span></div>
+      <div class="panel pkm-empty" id="pkmUnavailable"><div class="kicker">Configuration detail</div><h3>This configuration has no memory branch.</h3><p id="pkmUnavailableText"></p><button class="primary" id="loadPkm">Explore the PyTorch + PKM example <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      <div id="pkmActive" hidden>
+        <div class="pkm-layout">
+          <div class="panel">
+            <div class="panel-heading"><div><h2>From product keys to a value</h2><p id="pkmGridSummary"></p></div><button class="quiet-button" id="pkmPlay"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Animate retrieval</span></button></div>
+            <div class="pkm-flow" id="pkmFlow" role="group" aria-label="Retrieval operations"></div>
+            <div class="pkm-controls"><label><span class="range-label"><span>Illustrative token</span><output id="pkmTokenValue"></output></span><input type="range" id="pkmToken" min="0" max="5" step="1" value="0"></label><label><span class="range-label"><span>Illustrative query gain</span><output id="pkmGainValue"></output></span><input type="range" id="pkmGain" min="0.2" max="3" step="0.1" value="1"></label></div>
+            <div class="pkm-viz"><div><h3 class="viz-title" id="pkmMatrixTitle"></h3><canvas class="pkm-grid" id="pkmGrid" width="512" height="512" role="img" aria-label="Illustrative full product-key score grid"></canvas><div class="subkey-label"><span>SUBKEY TABLE 1 / ROW SCORES</span><span id="pkmKeyCount"></span></div><div class="subkey-strip" id="pkmKeys1" aria-hidden="true"></div><div class="subkey-label"><span>SUBKEY TABLE 2 / COLUMN SCORES</span></div><div class="subkey-strip" id="pkmKeys2" aria-hidden="true"></div><p class="viz-footnote" id="pkmGridNote"></p></div><div><h3 class="viz-title" id="pkmRowsTitle"></h3><div class="pkm-row-list" id="pkmRows" aria-label="Selected memory rows and softmax weights"></div><p class="viz-footnote">Scores are illustrative. Changing the token changes the example queries; positive query gain changes the softmax concentration while preserving score order.</p></div></div>
+            <div class="pkm-facts" id="pkmFacts"></div>
+          </div>
+          <aside class="panel inspector"><div class="panel-heading"><h2>Retrieval detail</h2><span class="tag mint" id="pkmPhaseCount"></span></div><div class="inspector-body" id="pkmInspector" aria-live="polite"></div></aside>
+        </div>
+        <div class="panel implementation-notes"><div class="panel-heading"><h2>What the exporter stores</h2><span class="tag">SOURCE EXPORT DEFAULTS</span></div><div class="lab-content" id="pkmExport"></div></div>
+      </div>
     </section>
     </main>
     <footer><span>PARAMETER GOLF / MODEL ANATOMY</span><span id="footerSource"></span><span>Interactive schematic · no model execution</span></footer>
   </div>
   <script>
     "use strict";
-    const architecture = __ARCHITECTURE_JSON__;
-    const cfg = architecture.defaults, derived = architecture.derived, components = architecture.components;
+    const explorer = {"initial_variant":"mlx","variants":[{"id":"mlx","label":"MLX \u00b7 source defaults","framework":"MLX","source_name":"train_gpt_mlx.py","architecture":{"source_path":"/Users/robertrittmuller/projects/parameter-golf/train_gpt_mlx.py","source_lines":{"attention":381,"mlp":427,"block":440,"gpt":468},"defaults":{"train_seq_len":1024,"vocab_size":1024,"num_layers":9,"model_dim":512,"num_heads":8,"num_kv_heads":4,"mlp_mult":3,"tie_embeddings":true,"tied_embed_init_std":0.005,"logit_chunk_tokens":0,"logit_softcap":30.0,"rope_base":10000.0,"qk_gain_init":1.5},"derived":{"head_dim":64,"kv_dim":256,"hidden_dim":1536,"num_encoder_layers":4,"num_decoder_layers":5,"num_skip_weights":4,"total_params":21778504},"components":{"embedding_params":524288,"attention_params_per_block":786432,"mlp_params_per_block":1572864,"control_params_per_block":2056,"per_block_params":2361352,"blocks_total_params":21252168,"skip_weights_params":2048},"blocks":[{"id":"block_0","label":"Block 1","global_index":0,"stage":"encoder","stage_index":0,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_1","label":"Block 2","global_index":1,"stage":"encoder","stage_index":1,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_2","label":"Block 3","global_index":2,"stage":"encoder","stage_index":2,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_3","label":"Block 4","global_index":3,"stage":"encoder","stage_index":3,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_4","label":"Block 5","global_index":4,"stage":"decoder","stage_index":0,"params":2361352,"skip_from":{"label":"Block 4","global_index":3},"pkm":false},{"id":"block_5","label":"Block 6","global_index":5,"stage":"decoder","stage_index":1,"params":2361352,"skip_from":{"label":"Block 3","global_index":2},"pkm":false},{"id":"block_6","label":"Block 7","global_index":6,"stage":"decoder","stage_index":2,"params":2361352,"skip_from":{"label":"Block 2","global_index":1},"pkm":false},{"id":"block_7","label":"Block 8","global_index":7,"stage":"decoder","stage_index":3,"params":2361352,"skip_from":{"label":"Block 1","global_index":0},"pkm":false},{"id":"block_8","label":"Block 9","global_index":8,"stage":"decoder","stage_index":4,"params":2361352,"skip_from":null,"pkm":false}],"features":[{"title":"U-Net-like depth split","body":"Depth 9 is split into 4 encoder blocks and 5 decoder blocks. Decoder blocks consume skips in reverse order."},{"title":"Grouped-query attention","body":"Queries use 8 heads while keys and values use only 4 heads, shrinking KV projection width to 256 without changing query width."},{"title":"Per-block parameter hotspot","body":"The MLP contributes 1,572,864 parameters per block, or 66.6% of block parameters."},{"title":"Residual control surfaces","body":"`resid_mix`, `attn_scale`, `mlp_scale`, and `q_gain` add only 2,056 parameters per block, making them cheap levers for architectural experiments."},{"title":"Shared embedding/output matrix","body":"The embedding table holds 524,288 parameters and is reused as the output head, so vocabulary or width changes affect both ends of the model."},{"title":"Stability-biased initialization","body":"Attention and MLP output projections are zero-initialized, keeping the early network close to identity."},{"title":"Normalized rotary attention","body":"Queries and keys are RMS-normalized before RoPE. Only queries are then scaled by per-head `q_gain` initialized to 1.5."}]}},{"id":"pytorch","label":"PyTorch \u00b7 source defaults","framework":"PyTorch","source_name":"train_gpt.py","architecture":{"source_path":"/Users/robertrittmuller/projects/parameter-golf/train_gpt.py","source_lines":{"attention":783,"mlp":863,"block":877,"gpt":922,"product_key_memory":834},"defaults":{"train_seq_len":1024,"qk_gain_init":1.5,"vocab_size":1024,"num_layers":9,"num_kv_heads":4,"model_dim":512,"num_heads":8,"mlp_mult":3,"tie_embeddings":true,"rope_base":10000.0,"logit_softcap":30.0,"pkm_start_layer":-1,"pkm_slots_per_side":128,"pkm_subkey_dim":64,"pkm_value_dim":128,"pkm_top_k":16,"tied_embed_init_std":0.005},"derived":{"head_dim":64,"kv_dim":256,"hidden_dim":1536,"num_encoder_layers":4,"num_decoder_layers":5,"num_skip_weights":4,"total_params":21778504,"pkm_effective_start":-1,"pkm_source_default_start":-1,"pkm_params_per_branch":2245121,"pkm_slots_total":16384,"pkm_top_k_effective":16,"pkm_branch_count":0,"pkm_value_export_quantized":true,"pkm_value_storage_dtype":"int8","pkm_value_quantization_bits":4,"pkm_value_tensor_bytes_per_branch":2097152,"pkm_value_scale_bytes_per_branch":32768,"pkm_value_payload_bytes_per_branch":2129920},"components":{"embedding_params":524288,"attention_params_per_block":786432,"mlp_params_per_block":1572864,"control_params_per_block":2056,"per_block_params":2361352,"blocks_total_params":21252168,"skip_weights_params":2048,"pkm_params_per_branch":2245121,"output_head_params":0},"blocks":[{"id":"block_0","label":"Block 1","global_index":0,"stage":"encoder","stage_index":0,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_1","label":"Block 2","global_index":1,"stage":"encoder","stage_index":1,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_2","label":"Block 3","global_index":2,"stage":"encoder","stage_index":2,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_3","label":"Block 4","global_index":3,"stage":"encoder","stage_index":3,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_4","label":"Block 5","global_index":4,"stage":"decoder","stage_index":0,"params":2361352,"skip_from":{"label":"Block 4","global_index":3},"pkm":false},{"id":"block_5","label":"Block 6","global_index":5,"stage":"decoder","stage_index":1,"params":2361352,"skip_from":{"label":"Block 3","global_index":2},"pkm":false},{"id":"block_6","label":"Block 7","global_index":6,"stage":"decoder","stage_index":2,"params":2361352,"skip_from":{"label":"Block 2","global_index":1},"pkm":false},{"id":"block_7","label":"Block 8","global_index":7,"stage":"decoder","stage_index":3,"params":2361352,"skip_from":{"label":"Block 1","global_index":0},"pkm":false},{"id":"block_8","label":"Block 9","global_index":8,"stage":"decoder","stage_index":4,"params":2361352,"skip_from":null,"pkm":false}],"features":[{"title":"U-Net-like depth split","body":"Depth 9 is split into 4 encoder blocks and 5 decoder blocks. Decoder blocks consume skips in reverse order."},{"title":"Grouped-query attention","body":"Queries use 8 heads while keys and values use only 4 heads, shrinking KV projection width to 256 without changing query width."},{"title":"Per-block parameter hotspot","body":"The MLP contributes 1,572,864 parameters per block, or 66.6% of block parameters before adding any optional PKM branch."},{"title":"Residual control surfaces","body":"`resid_mix`, `attn_scale`, `mlp_scale`, and `q_gain` add only 2,056 parameters per block, making them cheap levers for architectural experiments."},{"title":"Shared embedding/output matrix","body":"The embedding table holds 524,288 parameters and is reused as the output head, so vocabulary or width changes affect both ends of the model."},{"title":"Stability-biased initialization","body":"Attention and MLP output projections are zero-initialized, keeping the early network close to identity."},{"title":"Normalized rotary attention","body":"Queries and keys are RMS-normalized before RoPE. Only queries are then scaled by per-head `q_gain` initialized to 1.5."},{"title":"Product-key memory branches (opt-in)","body":"No memory branches are active with PKM_START_LAYER=-1. Factorized keys use two small subkey matmuls, but the implementation materializes the full C1 x C2 grid of 16,384 scores per token and searches it with top-k. Score-grid construction and storage scale with C1*C2; only the subsequent value gather is sparse."},{"title":"PKM optimizer routing","body":"Each token gathers up to 16 value rows; a batch can select many more rows. The value table and PKM query/output projections and subkeys use AdamW, with separate learning rates for the values and other PKM matrices. The scalar q_gain and per-channel mem_scale join the scalar AdamW group."},{"title":"Value-table export: tensor bytes before compression","body":"The source default LOWBIT_PKM_BITS=4 sets the quantization levels, but quantized values are stored in torch.int8 containers, one byte per value; there is no bit packing. Each branch's value table uses 2,097,152 value bytes plus 32,768 bytes of float16 row scales, or 2,129,920 raw tensor bytes. These are estimates under the source export defaults. torch.save adds serialization metadata, then zstd (or zlib when zstd is unavailable) compresses the payload; final file size depends on the weights."},{"title":"fp32 retrieval under autocast","body":"PKM disables CUDA autocast and computes the query projection, normalized subkey scores, full score grid, top-k softmax and weighted value sum in fp32. The mixed values are then cast to the residual stream dtype before the output projection."},{"title":"Silent-at-init gating","body":"`mem_scale` is ones-initialized while the PKM `out` projection starts at zero (matching the house _zero_init convention), so the residual stream is unperturbed until gradients move `out` first."}],"export_defaults":{"LOWBIT_KEEP_FLOAT_MAX_NUMEL":65536,"LOWBIT_KEEP_FLOAT_STORE_DTYPE":"float16","LOWBIT_PER_ROW_SCALE_DTYPE":"float16","LOWBIT_PKM_BITS":4}}},{"id":"pytorch-pkm","label":"PyTorch + PKM \u00b7 start index 8","framework":"PyTorch","source_name":"train_gpt.py","architecture":{"source_path":"/Users/robertrittmuller/projects/parameter-golf/train_gpt.py","source_lines":{"attention":783,"mlp":863,"block":877,"gpt":922,"product_key_memory":834},"defaults":{"train_seq_len":1024,"qk_gain_init":1.5,"vocab_size":1024,"num_layers":9,"num_kv_heads":4,"model_dim":512,"num_heads":8,"mlp_mult":3,"tie_embeddings":true,"rope_base":10000.0,"logit_softcap":30.0,"pkm_start_layer":-1,"pkm_slots_per_side":128,"pkm_subkey_dim":64,"pkm_value_dim":128,"pkm_top_k":16,"tied_embed_init_std":0.005},"derived":{"head_dim":64,"kv_dim":256,"hidden_dim":1536,"num_encoder_layers":4,"num_decoder_layers":5,"num_skip_weights":4,"total_params":24023625,"pkm_effective_start":8,"pkm_source_default_start":-1,"pkm_params_per_branch":2245121,"pkm_slots_total":16384,"pkm_top_k_effective":16,"pkm_branch_count":1,"pkm_value_export_quantized":true,"pkm_value_storage_dtype":"int8","pkm_value_quantization_bits":4,"pkm_value_tensor_bytes_per_branch":2097152,"pkm_value_scale_bytes_per_branch":32768,"pkm_value_payload_bytes_per_branch":2129920},"components":{"embedding_params":524288,"attention_params_per_block":786432,"mlp_params_per_block":1572864,"control_params_per_block":2056,"per_block_params":2361352,"blocks_total_params":23497289,"skip_weights_params":2048,"pkm_params_per_branch":2245121,"output_head_params":0},"blocks":[{"id":"block_0","label":"Block 1","global_index":0,"stage":"encoder","stage_index":0,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_1","label":"Block 2","global_index":1,"stage":"encoder","stage_index":1,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_2","label":"Block 3","global_index":2,"stage":"encoder","stage_index":2,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_3","label":"Block 4","global_index":3,"stage":"encoder","stage_index":3,"params":2361352,"skip_from":null,"pkm":false},{"id":"block_4","label":"Block 5","global_index":4,"stage":"decoder","stage_index":0,"params":2361352,"skip_from":{"label":"Block 4","global_index":3},"pkm":false},{"id":"block_5","label":"Block 6","global_index":5,"stage":"decoder","stage_index":1,"params":2361352,"skip_from":{"label":"Block 3","global_index":2},"pkm":false},{"id":"block_6","label":"Block 7","global_index":6,"stage":"decoder","stage_index":2,"params":2361352,"skip_from":{"label":"Block 2","global_index":1},"pkm":false},{"id":"block_7","label":"Block 8","global_index":7,"stage":"decoder","stage_index":3,"params":2361352,"skip_from":{"label":"Block 1","global_index":0},"pkm":false},{"id":"block_8","label":"Block 9","global_index":8,"stage":"decoder","stage_index":4,"params":4606473,"skip_from":null,"pkm":true}],"features":[{"title":"U-Net-like depth split","body":"Depth 9 is split into 4 encoder blocks and 5 decoder blocks. Decoder blocks consume skips in reverse order."},{"title":"Grouped-query attention","body":"Queries use 8 heads while keys and values use only 4 heads, shrinking KV projection width to 256 without changing query width."},{"title":"Per-block parameter hotspot","body":"The MLP contributes 1,572,864 parameters per block, or 66.6% of block parameters before adding any optional PKM branch."},{"title":"Residual control surfaces","body":"`resid_mix`, `attn_scale`, `mlp_scale`, and `q_gain` add only 2,056 parameters per block, making them cheap levers for architectural experiments."},{"title":"Shared embedding/output matrix","body":"The embedding table holds 524,288 parameters and is reused as the output head, so vocabulary or width changes affect both ends of the model."},{"title":"Stability-biased initialization","body":"Attention and MLP output projections are zero-initialized, keeping the early network close to identity."},{"title":"Normalized rotary attention","body":"Queries and keys are RMS-normalized before RoPE. Only queries are then scaled by per-head `q_gain` initialized to 1.5."},{"title":"Product-key memory branches (opt-in)","body":"Active PKM branches: 1, starting at zero-based block index 8. Each runs after its block's MLP residual. Factorized keys use two small subkey matmuls, but the implementation materializes the full C1 x C2 grid of 16,384 scores per token and searches it with top-k. Score-grid construction and storage scale with C1*C2; only the subsequent value gather is sparse."},{"title":"PKM optimizer routing","body":"Each token gathers up to 16 value rows; a batch can select many more rows. The value table and PKM query/output projections and subkeys use AdamW, with separate learning rates for the values and other PKM matrices. The scalar q_gain and per-channel mem_scale join the scalar AdamW group."},{"title":"Value-table export: tensor bytes before compression","body":"The source default LOWBIT_PKM_BITS=4 sets the quantization levels, but quantized values are stored in torch.int8 containers, one byte per value; there is no bit packing. Each branch's value table uses 2,097,152 value bytes plus 32,768 bytes of float16 row scales, or 2,129,920 raw tensor bytes. These are estimates under the source export defaults. torch.save adds serialization metadata, then zstd (or zlib when zstd is unavailable) compresses the payload; final file size depends on the weights."},{"title":"fp32 retrieval under autocast","body":"PKM disables CUDA autocast and computes the query projection, normalized subkey scores, full score grid, top-k softmax and weighted value sum in fp32. The mixed values are then cast to the residual stream dtype before the output projection."},{"title":"Silent-at-init gating","body":"`mem_scale` is ones-initialized while the PKM `out` projection starts at zero (matching the house _zero_init convention), so the residual stream is unperturbed until gradients move `out` first."}],"export_defaults":{"LOWBIT_KEEP_FLOAT_MAX_NUMEL":65536,"LOWBIT_KEEP_FLOAT_STORE_DTYPE":"float16","LOWBIT_PER_ROW_SCALE_DTYPE":"float16","LOWBIT_PKM_BITS":4}}}]};
+    let variant = explorer.variants.find(item => item.id === explorer.initial_variant) || explorer.variants[0];
+    let architecture = variant.architecture;
+    let cfg = architecture.defaults, derived = architecture.derived, components = architecture.components;
+    const hasMemory = () => (derived.pkm_branch_count || 0) > 0;
+    const isTorch = () => variant.framework === "PyTorch";
     const $ = id => document.getElementById(id);
     const int = value => value.toLocaleString("en-US");
     const compact = value => value >= 1e6 ? (value / 1e6).toFixed(2) + "M" : value >= 1e3 ? (value / 1e3).toFixed(1) + "K" : int(value);
@@ -311,8 +369,8 @@
     const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
     const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const state = { view:"overview", step:0, playing:false, speed:1, progress:0, motion:!reducedMotion.matches, skips:true, residual:false, block:0, operation:0, blockPlaying:false, blockProgress:0, mlpFeature:1.2, query:3, head:0, temperature:1, budgetCategory:"mlp" };
-    const sequence = ["embedding", ...architecture.blocks.map(b => b.id), "output"];
+    const state = { view:"overview", step:0, playing:false, speed:1, progress:0, motion:!reducedMotion.matches, skips:true, residual:false, block:0, operation:0, blockPlaying:false, blockProgress:0, mlpFeature:1.2, query:3, head:0, temperature:1, budgetCategory:"mlp", pkmStep:0, pkmPlaying:false, pkmProgress:0 };
+    let sequence = ["embedding", ...architecture.blocks.map(b => b.id), "output"];
     let nodePositions = new Map(), edgeElements = new Map(), frameTime = 0, topologyWidth = 0, animationHandle = 0;
     let mainDot, skipDot;
     const tokens = ["The", "model", "reads", "the", "next", "token"];
@@ -327,7 +385,18 @@
       const el = svgElement("text",{x,y,class:cls,...extra},parent); el.textContent=text; return el;
     }
     function detailRow(label,value) { return `<div class="detail-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`; }
-    function sourceLine(key) { return `train_gpt_mlx.py · line ${architecture.source_lines[key]}`; }
+    function sourceLine(key) { return `${variant.source_name} · line ${architecture.source_lines[key]}`; }
+    function renderConfiguration() {
+      $("sourceBadge").textContent=variant.source_name;
+      $("modelEyebrow").textContent=`Inside the ${variant.framework}${hasMemory()?" + PKM":""} language model`;
+      $("moduleCopy").innerHTML=`<strong>${variant.framework.toUpperCase()} / GPT</strong>CAUSAL TRANSFORMER<br><span>${isTorch()?"CUDA training":"Apple Silicon native"}</span><br>${hasMemory()?"PRODUCT-KEY MEMORY":"DEPTH + WEIGHT SHARING"}`;
+      $("configurationTitle").textContent=hasMemory()?`Memory enabled in ${derived.pkm_branch_count} ${derived.pkm_branch_count===1?"block":"blocks"}`:`${variant.framework} / source defaults`;
+      $("configurationNote").textContent=isTorch()
+        ? `Source: ${variant.source_name} · PKM_START_LAYER=${derived.pkm_effective_start} · source default=${derived.pkm_source_default_start}. ${hasMemory()?`Memory starts at Block ${derived.pkm_effective_start+1} (zero-based index ${derived.pkm_effective_start}).`:"No memory branches are active."} ${derived.pkm_effective_start!==derived.pkm_source_default_start?"This configuration is an explicit example override.":""}`
+        : `Source: ${variant.source_name} · tied embedding and output weights · PKM is implemented in the PyTorch script.`;
+      $("blockIntroTitle").textContent=hasMemory()?"Attention, features, and memory.":"One block. Two transformations.";
+      $("blockIntroText").textContent="Each block mixes in the initial state, gathers context with attention, then transforms features with a squared-ReLU MLP."+(hasMemory()?" Selected blocks also add a normalized PKM residual after the MLP residual.":"");
+    }
     function renderStats() {
       $("stats").innerHTML = [
         ["Trainable parameters",compact(derived.total_params),"total"],
@@ -335,12 +404,13 @@
         ["Residual stream width",cfg.model_dim,"dimensions"],
         ["Grouped-query attention",`${cfg.num_heads} : ${cfg.num_kv_heads}`,"Q / KV heads"]
       ].map(([label,value,unit]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}<small>${unit}</small></div></div>`).join("");
-      $("insights").innerHTML = [
+      const insights = [
         ["Shortcuts through depth",`The first ${derived.num_encoder_layers} blocks save their states. The next ${derived.num_skip_weights} restore them in reverse order with learned per-channel weights.`],
-        ["One matrix, two jobs",`A ${int(cfg.vocab_size)} × ${cfg.model_dim} embedding table turns token IDs into vectors, then becomes the output projection. No second vocabulary matrix is needed.`],
-        ["Most weights live in the MLP",`${percent(components.mlp_params_per_block / components.per_block_params)} of each block’s parameters belong to its ${cfg.model_dim} → ${derived.hidden_dim} → ${cfg.model_dim} feature transformation.`]
-      ].map(([title,body],i) => `<article class="insight"><div class="insight-number">0${i+1} / ARCHITECTURE NOTE</div><h3>${title}</h3><p>${body}</p></article>`).join("");
-      $("footerSource").textContent=`Source: train_gpt_mlx.py · ${int(cfg.train_seq_len)} context · ${int(cfg.vocab_size)} vocabulary`;
+        [cfg.tie_embeddings?"One matrix, two jobs":"Separate input and output weights",cfg.tie_embeddings?`A ${int(cfg.vocab_size)} × ${cfg.model_dim} embedding table turns token IDs into vectors, then becomes the output projection. No second vocabulary matrix is needed.`:`The embedding and output head each have ${int(components.embedding_params)} parameters. Both matrices count toward the total.`],
+        [hasMemory()?"Capacity through retrieval":"Most weights live in the MLP",hasMemory()?`Each memory branch adds ${int(derived.pkm_params_per_branch)} parameters. It builds ${int(derived.pkm_slots_total)} scores per token, then gathers ${derived.pkm_top_k_effective} value rows.`:`${percent(components.mlp_params_per_block / components.per_block_params)} of each block’s parameters belong to its ${cfg.model_dim} → ${derived.hidden_dim} → ${cfg.model_dim} feature transformation.`]
+      ];
+      $("insights").innerHTML=insights.map(([title,body],i) => `<article class="insight"><div class="insight-number">0${i+1} / ARCHITECTURE NOTE</div><h3>${title}</h3><p>${body}</p></article>`).join("");
+      $("footerSource").textContent=`Source: ${variant.source_name} · ${int(cfg.train_seq_len)} context · ${int(cfg.vocab_size)} vocabulary`;
     }
 
     function topologyLayout(width) {
@@ -401,9 +471,11 @@
         path.dataset.kind="skip";
       });
       const embedding=nodePositions.get("embedding"),output=nodePositions.get("output");
-      const sharedPath=layout.narrow?`M${embedding.x+embedding.w},${embedding.y+embedding.h/2} L${width-14},${embedding.y+embedding.h/2} L${width-14},${output.y+output.h/2} L${output.x+output.w},${output.y+output.h/2}`:`M${embedding.x+embedding.w},${embedding.y+embedding.h/2} L${output.x},${output.y+output.h/2}`;
-      svgElement("path",{id:"sharedWeights",d:sharedPath,class:"weight-share"},svg);
-      if(!layout.narrow)svgText(svg,width/2,embedding.y+embedding.h/2-9,"SHARED WEIGHTS · W / Wᵀ","weight-label",{"text-anchor":"middle"});
+      if(cfg.tie_embeddings){
+        const sharedPath=layout.narrow?`M${embedding.x+embedding.w},${embedding.y+embedding.h/2} L${width-14},${embedding.y+embedding.h/2} L${width-14},${output.y+output.h/2} L${output.x+output.w},${output.y+output.h/2}`:`M${embedding.x+embedding.w},${embedding.y+embedding.h/2} L${output.x},${output.y+output.h/2}`;
+        svgElement("path",{id:"sharedWeights",d:sharedPath,class:"weight-share"},svg);
+        if(!layout.narrow)svgText(svg,width/2,embedding.y+embedding.h/2-9,"SHARED WEIGHTS · W / Wᵀ","weight-label",{"text-anchor":"middle"});
+      }
       svgElement("g",{id:"residualPaths"},svg);
       if (!layout.narrow) {
         svgText(svg,50,29,`INPUT / EMBED`,"diagram-label");
@@ -419,12 +491,13 @@
       sequence.forEach((id,i) => {
         const pos=nodePositions.get(id), block=architecture.blocks.find(b => b.id===id);
         const name=id==="embedding"?"Token embedding":id==="output"?"Output projection":block.label;
-        const sub=id==="embedding"?`${cfg.vocab_size} × ${cfg.model_dim} · RMSNorm`:id==="output"?"Norm → tied head → softcap":`${block.stage} · ${compact(block.params)} params`;
-        const group=svgElement("g",{class:`diagram-node ${block?.stage||"io"}`,"data-id":id,role:"button",tabindex:0,"aria-label":`${name}. ${sub}. Inspect this stage.`,"aria-pressed":"false",transform:`translate(${pos.x},${pos.y})`},nodes);
+        const sub=id==="embedding"?`${cfg.vocab_size} × ${cfg.model_dim} · RMSNorm`:id==="output"?`Norm → ${cfg.tie_embeddings?"tied ":""}head → softcap`:`${block.stage} · ${compact(block.params)} params`;
+        const group=svgElement("g",{class:`diagram-node ${block?.stage||"io"}${block?.pkm?" pkm":""}`,"data-id":id,role:"button",tabindex:0,"aria-label":`${name}. ${sub}.${block?.pkm?" Includes product-key memory.":""} Inspect this stage.`,"aria-pressed":"false",transform:`translate(${pos.x},${pos.y})`},nodes);
         svgElement("rect",{class:"node-body",width:pos.w,height:pos.h,rx:7},group);
         svgElement("rect",{x:0,y:12,width:2,height:pos.h-24,rx:1,fill:block?.stage==="decoder"?"#b3a1ff":"#7de8c1",opacity:.75},group);
         svgText(group,15,25,name,"node-name");
         svgText(group,15,44,sub,"node-sub");
+        if(block?.pkm)svgText(group,pos.w-48,25,"+PKM","pkm-marker",{"text-anchor":"end"});
         svgText(group,pos.w-15,25,block?String(block.global_index+1).padStart(2,"0"):id==="embedding"?"IN":"OUT","node-index",{"text-anchor":"end"});
         group.addEventListener("click",()=>selectStage(i));
         group.addEventListener("keydown",event=>{ if(event.key==="Enter"||event.key===" "){event.preventDefault();selectStage(i);} });
@@ -464,24 +537,28 @@
         description=`Every token indexes a learned row in the embedding table. RMS normalization produces the initial residual state x₀, which remains available to every block.`;
         rows=detailRow("Input shape","B × T, token IDs")+detailRow("Output shape",`B × T × ${cfg.model_dim}`)+detailRow("Unique parameters",int(components.embedding_params));
         code="x = rms_norm(tok_emb(input_ids))\nx₀ = x";
-        note="<strong>Weight sharing.</strong> This same table is reused at the output. It is counted once in the model’s parameter total."; source="gpt";
+        note=cfg.tie_embeddings?"<strong>Weight sharing.</strong> This same table is reused at the output. It is counted once in the model’s parameter total.":"<strong>Separate head.</strong> The output projection uses an additional learned matrix of the same size."; source="gpt";
       }else if(id==="output"){
         kicker="Final / Next-token scores"; title="Back to vocabulary.";
-        description=`The final residual stream is RMS-normalized and projected through the transposed embedding table. A smooth tanh softcap bounds each vocabulary logit.`;
-        rows=detailRow("Input shape",`B × T × ${cfg.model_dim}`)+detailRow("Logit shape",`B × T × ${cfg.vocab_size}`)+detailRow("Additional head weights","0 · tied embedding")+detailRow("Logit softcap",`±${cfg.logit_softcap}`);
-        code=`h = final_norm(x)\nlogits = h @ tok_emb.weight.T\nlogits = ${cfg.logit_softcap} × tanh(logits / ${cfg.logit_softcap})`;
-        note="<strong>Training target.</strong> Cross-entropy compares these scores with the next token. The diagram shows a schematic pass, not live model predictions."; source="gpt";
+        description=`The final residual stream is RMS-normalized, flattened across tokens, and projected through ${cfg.tie_embeddings?"the transposed embedding table":"a separate learned output matrix"}. A smooth tanh softcap bounds each vocabulary logit.`;
+        rows=detailRow("Hidden shape",`B × T × ${cfg.model_dim}`)+detailRow("Logical logits",`(B × T) × ${cfg.vocab_size}`)+detailRow("Additional head weights",cfg.tie_embeddings?"0 · tied embedding":int(components.output_head_params))+detailRow("Loss entry point",isTorch()?"GPT.forward()":"GPT.loss()")+detailRow("Logit softcap",`±${cfg.logit_softcap}`);
+        code=isTorch()
+          ? `h = final_norm(x).reshape(-1, ${cfg.model_dim})\nlogits = ${cfg.tie_embeddings?"F.linear(h, tok_emb.weight)":"lm_head(h)"}\nlogits = ${cfg.logit_softcap} × tanh(logits / ${cfg.logit_softcap})\nloss = F.cross_entropy(logits.float(), targets.reshape(-1))`
+          : `# __call__ returns final_norm(x)\nh = self(input_ids).reshape(-1, ${cfg.model_dim})\nlogits = h @ tok_emb.weight.T\nlogits = softcap(logits)\nloss = cross_entropy(logits.astype(float32), targets.reshape(-1))`;
+        note=isTorch()?"<strong>PyTorch loss.</strong> GPT.forward() materializes the full vocabulary logit matrix and computes mean cross-entropy in fp32. There is no logit chunking option in this path.":`<strong>MLX loss.</strong> GPT.loss() computes mean cross-entropy in fp32. LOGIT_CHUNK_TOKENS defaults to ${cfg.logit_chunk_tokens || 0}; positive values enable chunking of the vocabulary projection to reduce memory use.`; source="gpt";
       }else{
         kicker=`${block.stage} / Layer ${block.global_index+1} of ${cfg.num_layers}`; title=block.label+". "+(block.stage==="encoder"?"Save context.":"Refine context.");
         description=block.stage==="encoder"?"Attention gathers earlier context. The MLP transforms each token’s features. The block’s resulting state is pushed onto the skip stack for a later decoder block.":block.skip_from?`${block.skip_from.label}’s saved state is added before this block, scaled by a learned vector. The block then applies the same attention and MLP transformations.`:"The skip stack is empty at this final decoder block. It still applies attention and an MLP, using its own learned residual controls.";
+        if(block.pkm)description+=" After the MLP residual, a normalized product-key memory lookup adds a mem_scale-weighted residual. It searches the full slot grid before gathering the top-k value rows.";
         rows=detailRow("Residual shape",`B × T × ${cfg.model_dim}`)+detailRow("Parameters",int(block.params))+detailRow("Skip connection",block.skip_from?`${block.skip_from.label} → ${block.label}`:block.stage==="encoder"?"Save output state":"No skip remaining");
+        if(block.pkm)rows+=detailRow("Memory slots",int(derived.pkm_slots_total))+detailRow("Rows per token",derived.pkm_top_k_effective);
         code=block.skip_from?`x = x + skip_weights[${block.stage_index}] × skips.pop()\nx = blocks[${block.global_index}](x, x₀)`:`x = blocks[${block.global_index}](x, x₀)`+(block.stage==="encoder"?"\nskips.append(x)":"");
         note="<strong>Causal throughout.</strong> “Encoder” and “decoder” describe the depth split. Every attention block only reads current and earlier token positions."; source="block";
         const c=components;
-        extra=`<div class="mini-bar"><span style="flex:${c.attention_params_per_block}"></span><span style="flex:${c.mlp_params_per_block}"></span><span style="flex:${c.control_params_per_block}"></span></div><div class="mini-legend"><div><span>Attention</span><span>${percent(c.attention_params_per_block/c.per_block_params)}</span></div><div><span>MLP</span><span>${percent(c.mlp_params_per_block/c.per_block_params)}</span></div><div><span>Residual controls + Q gain</span><span>${int(c.control_params_per_block)}</span></div></div><button class="primary full-button" id="inspectBlock">Explore this block ${icon("arrow")}</button>`;
+        extra=`<div class="mini-bar"><span style="flex:${c.attention_params_per_block}"></span><span style="flex:${c.mlp_params_per_block}"></span><span style="flex:${c.control_params_per_block}"></span>${block.pkm?`<span style="flex:${derived.pkm_params_per_branch}"></span>`:""}</div><div class="mini-legend"><div><span>Attention</span><span>${percent(c.attention_params_per_block/block.params)}</span></div><div><span>MLP</span><span>${percent(c.mlp_params_per_block/block.params)}</span></div><div><span>Residual controls + Q gain</span><span>${int(c.control_params_per_block)}</span></div>${block.pkm?`<div><span>Product-key memory</span><span>${percent(derived.pkm_params_per_branch/block.params)}</span></div>`:""}</div><button class="primary full-button" id="inspectBlock">Explore this block ${icon("arrow")}</button>`;
       }
       $("inspector").innerHTML=`<div class="kicker">${kicker}</div><h3>${title}</h3><p class="description">${description}</p>${rows}<div class="code">${escapeHtml(code)}</div>${extra}<p class="callout">${note}</p><div class="source-line">${sourceLine(source)}<br>B = batch · T = sequence length</div>`;
-      if(block) $("inspectBlock").addEventListener("click",()=>{state.block=block.global_index;$("blockSelect").value=state.block;renderBlock();switchView("block");$("tab-block").focus();});
+      if(block) $("inspectBlock").addEventListener("click",()=>{state.block=block.global_index;state.operation=0;$("blockSelect").value=state.block;renderBlock();switchView("block");$("tab-block").focus();});
     }
     function updateTransport() {
       $("play").innerHTML=icon(state.playing?"pause":"play")+`<span>${state.playing?"Pause trace":state.step===sequence.length-1?"Replay forward pass":"Run forward pass"}</span>`;
@@ -490,7 +567,8 @@
       $("scrubber").value=state.step;
       $("scrubber").setAttribute("aria-valuetext",`${state.step+1} of ${sequence.length}: ${stageName(state.step)}`);
       $("previous").disabled=state.step===0; $("next").disabled=state.step===sequence.length-1;
-      $("traceCaption").textContent=`${stageName(state.step)} · ${state.step===0?"Look up token vectors and preserve the initial state.":state.step===sequence.length-1?"Normalize, reuse the embedding table, and softcap logits.":architecture.blocks[state.step-1].stage==="encoder"?"Transform the signal and save this block’s output.":architecture.blocks[state.step-1].skip_from?"Restore a saved state, then transform the signal.":"Apply the final block after the saved states are consumed."}`;
+      const currentBlock=architecture.blocks[state.step-1];
+      $("traceCaption").textContent=`${stageName(state.step)} · ${state.step===0?"Look up token vectors and preserve the initial state.":state.step===sequence.length-1?"Normalize, project to vocabulary logits, and compute the loss.":currentBlock.stage==="encoder"?"Transform the signal and save this block’s output.":currentBlock.skip_from?"Restore a saved state, then transform the signal.":"Apply the final block after the saved states are consumed."}${currentBlock?.pkm?" This block also adds a PKM residual after the MLP update.":""}`;
       const produced=Math.min(state.step,derived.num_encoder_layers),consumed=Math.min(Math.max(0,state.step-derived.num_encoder_layers),derived.num_skip_weights),remaining=produced-consumed;
       $("skipMemory").innerHTML=`<span class="memory-label">SAVED SKIP STATES</span>`+Array.from({length:derived.num_encoder_layers},(_,index)=>{
         const restored=index>=derived.num_encoder_layers-consumed,saved=index<produced&&!restored;
@@ -505,34 +583,43 @@
       updateTopology();renderInspector();updateTransport();
     }
     function switchView(view) {
-      state.view=view;state.playing=false;state.blockPlaying=false;state.progress=0;
+      state.view=view;state.playing=false;state.blockPlaying=false;state.pkmPlaying=false;state.progress=0;
       document.querySelectorAll(".tab").forEach(tab=>{const active=tab.dataset.view===view;tab.setAttribute("aria-selected",String(active));tab.tabIndex=active?0:-1;});
-      ["overview","block","attention","budget"].forEach(name=>$("view-"+name).hidden=name!==view);
+      ["overview","block","attention","budget","pkm"].forEach(name=>$("view-"+name).hidden=name!==view);
       $("blockPlay").innerHTML=icon("play")+"<span>Animate block</span>";
       if(mainDot)mainDot.setAttribute("visibility","hidden");if(skipDot)skipDot.setAttribute("visibility","hidden");
-      updateTransport(); if(view==="overview"){renderTopology();}if(view==="attention")renderAttention();
+      updateTransport(); if(view==="overview"){renderTopology();}if(view==="attention")renderAttention();if(view==="pkm")renderPkm();
     }
 
     function blockOperations() {
       const d=cfg.model_dim,h=derived.hidden_dim;
-      return [
+      const memory=architecture.blocks[state.block].pkm;
+      const ops = [
         {name:"Mix the residual stream",formula:"a ⊙ x + b ⊙ x₀",shape:`${d} → ${d}`,title:"Keep a path to the beginning.",description:"Two learned vectors mix the current signal with the initial normalized embedding. Each feature channel can choose its own balance.",code:"mix = resid_mix\nx = mix[0] × x + mix[1] × x₀",note:"At initialization, a = 1 and b = 0. The current stream passes through unchanged.",source:"block"},
         {name:"Normalize for attention",formula:"RMSNorm(x)",shape:`${d} → ${d}`,title:"Steady the signal.",description:"RMSNorm rescales each token’s vector by its root mean square. This implementation has no learned normalization weight.",code:"x_norm = x / sqrt(mean(x²) + ε)",note:"Normalization changes feature magnitudes while preserving the residual stream on the parallel path.",source:"block"},
         {name:"Gather context with GQA",formula:"Q, K, V → RoPE → causal attention",shape:`${d} → ${d}`,title:"Read the available context.",description:`${cfg.num_heads} query heads share ${cfg.num_kv_heads} key/value heads. Q and K are normalized and rotated, then causal attention mixes the V vectors. An output projection returns to the model width.`,code:"q, k, v = c_q(x), c_k(x), c_v(x)\nq, k = RoPE(RMSNorm(q)), RoPE(RMSNorm(k))\nq = q × q_gain\ny = SDPA(q, k, v, mask=\"causal\")",note:"The attention output projection starts at zero, so this branch initially contributes no update.",source:"attention"},
         {name:"Add the attention update",formula:"x + attn_scale ⊙ attn_out",shape:`${d} → ${d}`,title:"Add context to the stream.",description:"A learned per-channel scale controls the attention update. Adding it to the existing stream retains a direct residual path.",code:"x = x + attn_scale × attn_out",note:"attn_scale starts at one. Each channel’s scale can adapt during training.",source:"block"},
         {name:"Expand, activate, project",formula:`RMSNorm → ${d} → ${h} → ReLU² → ${d}`,shape:`${d} → ${h} → ${d}`,title:"Transform each token’s features.",description:`The MLP normalizes the updated stream, expands it to ${h} dimensions, applies squared ReLU, then projects back to ${d}. Unlike attention, this transformation operates independently at each token position.`,code:"z = fc(RMSNorm(x))\nz = max(z, 0)²\nmlp_out = proj(z)",note:`The MLP owns ${int(components.mlp_params_per_block)} parameters per block. Its output projection also starts at zero.`,source:"mlp"},
-        {name:"Add the MLP update",formula:"x + mlp_scale ⊙ mlp_out",shape:`${d} → ${d}`,title:"Pass a richer state onward.",description:"A second learned per-channel scale controls the MLP contribution. The completed residual stream moves to the next block, or is saved if this is an encoder block.",code:"x = x + mlp_scale × mlp_out\nreturn x",note:"All blocks preserve the same external tensor shape, so skip states can be added directly.",source:"block"}
+        {name:"Add the MLP update",formula:"x + mlp_scale ⊙ mlp_out",shape:`${d} → ${d}`,title:memory?"Prepare the memory query.":"Pass a richer state onward.",description:"A second learned per-channel scale controls the MLP contribution. "+(memory?"This updated stream is the input to the memory branch.":"The completed stream moves to the next block, or is saved if this is an encoder block."),code:"x = x + mlp_scale × mlp_out"+(memory?"":"\nreturn x"),note:"All blocks preserve the same external tensor shape, so skip states can be added directly.",source:"block"}
       ];
+      if(memory)ops.push(
+        {name:"Normalize and split the memory query",formula:`RMSNorm → w_q → two ${cfg.pkm_subkey_dim}d queries`,shape:`${d} → ${2*cfg.pkm_subkey_dim}`,title:"Ask two smaller questions.",description:"The memory branch normalizes the post-MLP stream, projects it into two subqueries, then compares their L2-normalized vectors with two normalized subkey tables. Retrieval runs in fp32 with CUDA autocast disabled.",code:"q1, q2 = w_q(mem_norm(x).float()).chunk(2, -1)\ns1 = normalize(q1) @ normalize(k1).T\ns2 = normalize(q2) @ normalize(k2).T",note:"Factored keys reduce key-table parameters and use two small matmuls. The subsequent search still builds the full product grid.",source:"product_key_memory"},
+        {name:"Build the full grid and select top-k",formula:`${cfg.pkm_slots_per_side} × ${cfg.pkm_slots_per_side} scores → top-${derived.pkm_top_k_effective}`,shape:`${int(derived.pkm_slots_total)} → ${derived.pkm_top_k_effective}`,title:"Search every product-key slot.",description:`The outer sum of the two subkey score vectors is explicitly materialized as ${int(derived.pkm_slots_total)} scores per token, multiplied by scalar q_gain, and flattened for top-k selection. Grid construction and storage scale with the number of slots.`,code:`scores = (s1[..., :, None] + s2[..., None, :]).flatten(-2) * q_gain\ntop_scores, idx = scores.topk(${derived.pkm_top_k_effective}, -1)`,note:"The full grid is searched. Only the later gather of value rows is sparse.",source:"product_key_memory"},
+        {name:"Weight the retrieved value rows",formula:`softmax(top_scores) → ${cfg.pkm_value_dim}d value`,shape:`${derived.pkm_top_k_effective} rows → ${cfg.pkm_value_dim}`,title:"Blend what memory returns.",description:`Softmax over the selected scores supplies weights for ${derived.pkm_top_k_effective} retrieved value rows. Their weighted sum is computed in fp32. A batch can select many more rows than a single token.`,code:"weights = softmax(top_scores)\nmixed = (weights[..., None] * values.float()[idx]).sum(2)",note:"The value table and PKM matrices train with AdamW, with separate learning rates for values and the other memory matrices.",source:"product_key_memory"},
+        {name:"Project and add the memory residual",formula:"x + mem_scale ⊙ out(mixed)",shape:`${cfg.pkm_value_dim} → ${d}`,title:"Return memory to the stream.",description:"The mixed value is cast to the residual stream dtype, projected back to model width, and added through a learned per-channel mem_scale. This happens after the MLP residual and before the block returns.",code:"mem_out = out(mixed.to(x.dtype))\nx = x + mem_scale × mem_out\nreturn x",note:"The output projection starts at zero and mem_scale starts at one, so the memory branch contributes no update at initialization.",source:"block"}
+      );
+      return ops;
     }
     function renderBlock() {
       const focusedOperation=document.activeElement?.dataset.operation;
       const block=architecture.blocks[state.block], ops=blockOperations();
+      state.operation=Math.min(state.operation,ops.length-1);
       $("blockTitle").textContent=`${block.label} / ${block.stage} cell`;
-      $("blockSteps").innerHTML=ops.map((op,i)=>`<button class="block-step" data-operation="${i}" aria-pressed="${i===state.operation}"><span class="step-num">0${i+1}</span><span class="step-copy"><strong>${op.name}</strong><small>${op.formula}</small></span><span class="step-shape">${op.shape}</span></button>`).join("");
+      $("blockSteps").innerHTML=ops.map((op,i)=>`<button class="block-step" data-operation="${i}" aria-pressed="${i===state.operation}"><span class="step-num">${String(i+1).padStart(2,"0")}</span><span class="step-copy"><strong>${op.name}</strong><small>${op.formula}</small></span><span class="step-shape">${op.shape}</span></button>`).join("");
       $("blockSteps").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{state.blockPlaying=false;state.operation=Number(button.dataset.operation);state.blockProgress=0;renderBlock();$("blockPlay").innerHTML=icon("play")+"<span>Animate block</span>";}));
       const op=ops[state.operation];
-      $("operationCount").textContent=`0${state.operation+1} / 06`;
-      $("blockInspector").innerHTML=`<div class="kicker">Operation ${state.operation+1}</div><h3>${op.title}</h3><p class="description">${op.description}</p><div class="lab-demo" aria-label="Illustrative feature magnitudes; not measured model activations" id="activationDemo"></div>${detailRow("Feature dimensions",op.shape)}${detailRow("Block tensor",`B × T × ${cfg.model_dim}`)}<div class="code">${escapeHtml(op.code)}</div><p class="callout">${op.note}</p><div class="source-line">${sourceLine(op.source)}<br>Bars illustrate a transformation, not measured activations.</div>${state.operation===2?`<button class="primary full-button" id="openAttention">Explore attention ${icon("arrow")}</button>`:""}`;
+      $("operationCount").textContent=`${String(state.operation+1).padStart(2,"0")} / ${String(ops.length).padStart(2,"0")}`;
+      $("blockInspector").innerHTML=`<div class="kicker">Operation ${state.operation+1}</div><h3>${op.title}</h3><p class="description">${op.description}</p><div class="lab-demo" aria-label="Illustrative feature magnitudes; not measured model activations" id="activationDemo"></div>${detailRow("Feature dimensions",op.shape)}${detailRow("Block tensor",`B × T × ${cfg.model_dim}`)}<div class="code">${escapeHtml(op.code)}</div><p class="callout">${op.note}</p><div class="source-line">${sourceLine(op.source)}<br>Bars illustrate a transformation, not measured activations.</div>${state.operation===2?`<button class="primary full-button" id="openAttention">Explore attention ${icon("arrow")}</button>`:""}${state.operation>=6?`<button class="primary full-button" id="openPkm">Explore memory ${icon("arrow")}</button>`:""}`;
       const count=state.operation===4?28:18;
       for(let i=0;i<count;i++){const bar=document.createElement("span");bar.className="activation-bar";const base=Math.sin(i*1.71+state.operation*.8);bar.style.height=(state.operation===4?Math.max(3,Math.max(0,base)**2*80):12+Math.abs(base)*70)+"px";bar.style.opacity=String(.3+Math.abs(base)*.7);if(state.operation===2)bar.style.background="var(--violet)";$("activationDemo").appendChild(bar);}
       if(state.operation===4){
@@ -540,6 +627,7 @@
         $("activationDemo").after(scalar);$("mlpInput").addEventListener("input",event=>{state.mlpFeature=Number(event.target.value);$("mlpInputValue").textContent=state.mlpFeature.toFixed(1);$("mlpOutput").textContent=(Math.max(0,state.mlpFeature)**2).toFixed(2);});
       }
       if($("openAttention"))$("openAttention").addEventListener("click",()=>{switchView("attention");$("tab-attention").focus();});
+      if($("openPkm"))$("openPkm").addEventListener("click",()=>{switchView("pkm");$("tab-pkm").focus();});
       if(focusedOperation!==undefined)$("blockSteps").querySelector(`[data-operation="${focusedOperation}"]`)?.focus({preventScroll:true});
     }
 
@@ -614,30 +702,94 @@
       $("ropeFormula").textContent=`θ = position / ${cfg.rope_base}^(2 × pair / ${derived.head_dim})\nθ = ${angle.toFixed(3)} rad · ${(angle*180/Math.PI).toFixed(1)}°`;
     }
 
+    function pkmPhases() {
+      return [
+        {name:"Normalize + query",title:"Split the question in two.",description:`The post-MLP stream is RMS-normalized and projected from ${cfg.model_dim} dimensions into two ${cfg.pkm_subkey_dim}-dimensional queries. The same token can retrieve a different memory row as its hidden state changes.`,code:"q1, q2 = w_q(mem_norm(x).float()).chunk(2, -1)",note:"The memory input comes after the attention and MLP residual updates. CUDA autocast is disabled inside retrieval.",source:"product_key_memory"},
+        {name:"Subkey scores",title:"Score two smaller key tables.",description:`L2-normalized queries and subkeys produce two vectors of ${cfg.pkm_slots_per_side} scores. Factored keys avoid storing a separate full key vector for every product slot.`,code:"s1 = normalize(q1) @ normalize(k1.float()).T\ns2 = normalize(q2) @ normalize(k2.float()).T",note:"The two strips below the matrix show these illustrative row and column scores. Each score is shared by all slots in its row or column.",source:"product_key_memory"},
+        {name:"Full score grid",title:"Every pair becomes a candidate.",description:`The code explicitly adds every row score to every column score, then multiplies by scalar q_gain. That produces a full ${cfg.pkm_slots_per_side} × ${cfg.pkm_slots_per_side} grid: ${int(derived.pkm_slots_total)} scores per token.`,code:"scores = (s1[..., :, None] + s2[..., None, :]).flatten(-2) * q_gain",note:"Score construction and storage scale with C1*C2. This implementation materializes the full grid before searching it.",source:"product_key_memory"},
+        {name:"Top-k rows",title:"Choose the strongest addresses.",description:`topk searches the flattened full grid and returns ${derived.pkm_top_k_effective} scores and row indices. A product pair (i, j) maps to value row i * ${cfg.pkm_slots_per_side} + j. White outlines show the selected cells.`,code:`top_scores, idx = scores.topk(${derived.pkm_top_k_effective}, dim=-1)`,note:"Only the value gather is sparse. A batch may choose many more distinct value rows than a single token.",source:"product_key_memory"},
+        {name:"Softmax + mix",title:"Blend the retrieved values.",description:`Softmax over the selected scores supplies weights that sum to one. The selected ${cfg.pkm_value_dim}-dimensional value rows are gathered and combined in fp32.`,code:"weights = softmax(top_scores)\nmixed = (weights[..., None] * values.float()[idx]).sum(2)",note:"Move the query-gain slider to see concentration change. These are illustrative scores and weights, independent of trained model outputs.",source:"product_key_memory"},
+        {name:"Project + add",title:"Bring memory back to model width.",description:`The mixed value is cast to the stream dtype and projected from ${cfg.pkm_value_dim} to ${cfg.model_dim} dimensions. A learned mem_scale weights the residual update before the block returns.`,code:"mem_out = out(mixed.to(x.dtype))\nx = x + mem_scale * mem_out",note:"out starts at zero, while mem_scale starts at one. The new branch is silent at initialization.",source:"block"},
+      ];
+    }
+    function pkmExample() {
+      const side=cfg.pkm_slots_per_side,token=Number($("pkmToken").value),gain=Number($("pkmGain").value);
+      const s1=Array.from({length:side},(_,i)=>.6*Math.cos(i*.41+token*.83)+.4*Math.sin(i*.17-token*.52));
+      const s2=Array.from({length:side},(_,i)=>.7*Math.cos(i*.29-token*.63)+.3*Math.sin(i*.11+token*.71));
+      const scores=s1.flatMap((a,i)=>s2.map((b,j)=>({score:(a+b)*gain,index:i*side+j,row:i,col:j})));
+      const selected=scores.slice().sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,derived.pkm_top_k_effective);
+      const max=selected[0]?.score||0,exp=selected.map(item=>Math.exp(item.score-max)),sum=exp.reduce((a,b)=>a+b,0);
+      return {side,s1,s2,scores,selected,weights:exp.map(value=>value/sum),token,gain};
+    }
+    function renderPkm() {
+      $("pkmUnavailable").hidden=hasMemory();$("pkmActive").hidden=!hasMemory();
+      const available=explorer.variants.find(item=>(item.architecture.derived.pkm_branch_count||0)>0);
+      $("loadPkm").hidden=!available;
+      $("pkmUnavailableText").textContent=isTorch()
+        ? `PKM_START_LAYER=${derived.pkm_effective_start} enables no branches in this configuration. The training source defaults to ${derived.pkm_source_default_start}. Choose the PKM example to inspect the optional branch.`
+        : "The MLX script has no product-key memory branch. The optional branch is implemented in train_gpt.py; its source default is disabled. Choose the PyTorch + PKM example to inspect it.";
+      if(!hasMemory())return;
+      const focusedStep=document.activeElement?.dataset.pkmStep;
+      const phases=pkmPhases(),phase=phases[state.pkmStep],example=pkmExample();
+      $("pkmFlow").innerHTML=phases.map((item,i)=>`<button class="pkm-phase" data-pkm-step="${i}" aria-pressed="${state.pkmStep===i}"><span>0${i+1}</span>${item.name}</button>`).join("");
+      $("pkmFlow").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{state.pkmPlaying=false;state.pkmStep=Number(button.dataset.pkmStep);state.pkmProgress=0;renderPkm();}));
+      $("pkmPlay").innerHTML=icon(state.pkmPlaying?"pause":"play")+`<span>${state.pkmPlaying?"Pause retrieval":"Animate retrieval"}</span>`;
+      $("pkmGridSummary").textContent=`${int(derived.pkm_slots_total)} slots per branch · ${derived.pkm_top_k_effective} selected rows per token`;
+      $("pkmMatrixTitle").textContent=`Full ${example.side} × ${example.side} score grid`;
+      $("pkmKeyCount").textContent=`${example.side} keys`;
+      $("pkmTokenValue").textContent=tokens[example.token];$("pkmGainValue").textContent=example.gain.toFixed(1);
+      const canvas=$("pkmGrid"),ctx=canvas.getContext("2d"),cell=canvas.width/example.side;
+      const maxScore=example.gain*2;
+      for(const item of example.scores){
+        const strength=Math.max(0,Math.min(1,(item.score+maxScore)/(2*maxScore)));
+        ctx.fillStyle=`rgb(${Math.round(13+strength*82)},${Math.round(25+strength*136)},${Math.round(40+strength*176)})`;
+        ctx.fillRect(item.col*cell,item.row*cell,Math.ceil(cell),Math.ceil(cell));
+      }
+      if(state.pkmStep>=3){ctx.strokeStyle="#edf3fa";ctx.lineWidth=Math.max(1,cell*.14);for(const item of example.selected)ctx.strokeRect(item.col*cell+.5,item.row*cell+.5,Math.max(1,cell-1),Math.max(1,cell-1));}
+      canvas.style.opacity=state.pkmStep<2?".3":"1";
+      canvas.setAttribute("aria-label",`Illustrative full ${example.side} by ${example.side} product-key grid; ${state.pkmStep>=3?example.selected.length+" top-score cells outlined":"all slots scored"}. Not measured model outputs.`);
+      $("pkmGridNote").textContent=state.pkmStep<2?"The product grid is shown dimmed until the two subkey score vectors are combined.":state.pkmStep<3?"Every slot is scored. Brighter cells have larger row-plus-column scores.":`White outlines mark the top ${example.selected.length} cells; only their value rows are gathered.`;
+      for(const [id,scores] of [["pkmKeys1",example.s1],["pkmKeys2",example.s2]])$(id).innerHTML=scores.map(value=>`<span style="opacity:${.15+(value+1)*.4}"></span>`).join("");
+      $("pkmRowsTitle").textContent=`${example.selected.length} selected value rows`;
+      $("pkmRows").innerHTML=example.selected.map((item,i)=>`<div class="pkm-row" data-memory-row="${item.index}" data-weight="${example.weights[i]}" style="opacity:${state.pkmStep<3?.25:1}"><span>#${item.index}</span><div class="weight-track"><div class="weight-fill" style="width:${state.pkmStep>=4?example.weights[i]*100:0}%"></div></div><span>${state.pkmStep>=4?(example.weights[i]*100).toFixed(1)+"%":"—"}</span></div>`).join("");
+      $("pkmFacts").innerHTML=[[int(derived.pkm_slots_total),"scores per token"],[int(derived.pkm_slots_total*4)+" B","fp32 score grid per token"],[derived.pkm_top_k_effective,"value rows gathered per token"],[int(derived.pkm_params_per_branch),"parameters per memory branch"]].map(([value,label])=>`<div class="pkm-fact"><strong>${value}</strong><span>${label}</span></div>`).join("");
+      $("pkmPhaseCount").textContent=`0${state.pkmStep+1} / 06`;
+      $("pkmInspector").innerHTML=`<div class="kicker">Retrieval / phase ${state.pkmStep+1}</div><h3>${phase.title}</h3><p class="description">${phase.description}</p><div class="code">${escapeHtml(phase.code)}</div><p class="callout">${phase.note}</p>${detailRow("Active memory branches",derived.pkm_branch_count)}${detailRow("Slot value width",cfg.pkm_value_dim)}<div class="source-line">${sourceLine(phase.source)}<br>The grid and weights are illustrative.</div>`;
+      const exportFeature=architecture.features.find(item=>item.title.startsWith("Value-table export"));
+      const optimizerFeature=architecture.features.find(item=>item.title==="PKM optimizer routing");
+      $("pkmExport").innerHTML=`<div class="kicker">Value table / per branch</div><div class="code">${derived.pkm_value_export_quantized?`${derived.pkm_value_quantization_bits}-bit quantization levels → ${derived.pkm_value_storage_dtype} containers\n${int(derived.pkm_value_tensor_bytes_per_branch)} value bytes + ${int(derived.pkm_value_scale_bytes_per_branch)} row-scale bytes`:`${derived.pkm_value_storage_dtype} passthrough · no quantization scales`}\n= ${int(derived.pkm_value_payload_bytes_per_branch)} tensor bytes before serialization and compression</div><p class="viz-footnote">${escapeHtml(exportFeature.body)}</p><p class="viz-footnote">${escapeHtml(optimizerFeature.body)}</p>`;
+      if(focusedStep!==undefined)$("pkmFlow").querySelector(`[data-pkm-step="${focusedStep}"]`)?.focus({preventScroll:true});
+    }
+
     function budgetConfig() { return {depth:Number($("budgetDepth").value),width:Number($("budgetWidth").value),mlp:Number($("budgetMlp").value),bits:Number($("precision").value)}; }
     function budgetValues(config) {
       const {depth:n,width:d,mlp:m}=config,kv=d*cfg.num_kv_heads/cfg.num_heads;
-      const attn=n*(2*d*d+2*d*kv),mlp=n*2*d*d*m,embed=cfg.vocab_size*d,controls=n*(4*d+cfg.num_heads)+Math.floor(n/2)*d;
-      return {attention:attn,mlp,embedding:embed,controls,total:attn+mlp+embed+controls};
+      const attn=n*(2*d*d+2*d*kv),mlp=n*2*d*d*m,embed=cfg.vocab_size*d*(cfg.tie_embeddings?1:2),controls=n*(4*d+cfg.num_heads)+Math.floor(n/2)*d;
+      const branches=isTorch()&&derived.pkm_effective_start>=0?Math.max(0,n-derived.pkm_effective_start):0;
+      const pkm=branches?(2*d*cfg.pkm_subkey_dim+2*cfg.pkm_slots_per_side*cfg.pkm_subkey_dim+derived.pkm_slots_total*cfg.pkm_value_dim+cfg.pkm_value_dim*d+d+1)*branches:0;
+      return {attention:attn,mlp,embedding:embed,controls,pkm,branches,total:attn+mlp+embed+controls+pkm};
     }
-    const categories=[{id:"mlp",name:"MLP projections",color:"#b3a1ff"},{id:"attention",name:"Attention projections",color:"#7de8c1"},{id:"embedding",name:"Shared embedding / head",color:"#7ab8fa"},{id:"controls",name:"Residual controls + skips",color:"#f2cd83"}];
+    const categories=[{id:"mlp",name:"MLP projections",color:"#b3a1ff"},{id:"attention",name:"Attention projections",color:"#7de8c1"},{id:"embedding",name:"Embedding / output head",color:"#7ab8fa"},{id:"controls",name:"Residual controls + skips",color:"#f2cd83"},{id:"pkm",name:"Product-key memory",color:"#f49cbd"}];
     function renderBudget() {
       const focused=document.activeElement,focusCategory=focused?.dataset.category,focusOrigin=focused?.closest(".stacked")?"budgetStack":"budgetTable";
       const config=budgetConfig(),values=budgetValues(config),delta=values.total/derived.total_params-1;
+      const activeCategories=categories.filter(cat=>values[cat.id]>0);
+      if(!values[state.budgetCategory])state.budgetCategory="mlp";
       $("depthValue").textContent=config.depth;$("widthValue").textContent=config.width;$("mlpValue").textContent=config.mlp+"×";
       $("budgetTotal").textContent=compact(values.total);
-      $("budgetDelta").textContent=Math.abs(delta)<.000001?"Matches the source baseline":`${delta>0?"+":""}${(delta*100).toFixed(1)}% parameters vs. baseline`;
+      $("budgetDelta").textContent=Math.abs(delta)<.000001?"Matches the selected configuration":`${delta>0?"+":""}${(delta*100).toFixed(1)}% parameters vs. selected configuration`;
       $("budgetBytes").textContent=(values.total*config.bits/8/1e6).toFixed(2)+" MB";
-      $("budgetPrecisionNote").textContent=`${config.bits} bits / weight · decimal megabytes`;
-      $("budgetSplit").textContent=`${Math.floor(config.depth/2)} encoder / ${Math.ceil(config.depth/2)} decoder`;
-      $("budgetStack").innerHTML=categories.map(cat=>`<button data-category="${cat.id}" style="background:${cat.color};flex:${values[cat.id]}" aria-label="${cat.name}: ${int(values[cat.id])} parameters, ${percent(values[cat.id]/values.total)}. Inspect category." aria-pressed="${state.budgetCategory===cat.id}"></button>`).join("");
-      $("budgetTable").innerHTML=categories.map(cat=>`<tr><td><button class="table-select" data-category="${cat.id}"><i class="swatch" style="background:${cat.color}"></i>${cat.name}</button></td><td>${int(values[cat.id])}</td><td>${percent(values[cat.id]/values.total)}</td></tr>`).join("");
+      $("budgetPrecisionNote").textContent=`${config.bits} ideal bits / weight · excludes export overhead`;
+      $("budgetSplit").textContent=`${Math.floor(config.depth/2)} encoder / ${Math.ceil(config.depth/2)} decoder${values.branches?` · ${values.branches} PKM`:""}`;
+      $("budgetStack").innerHTML=activeCategories.map(cat=>`<button data-category="${cat.id}" style="background:${cat.color};flex:${values[cat.id]}" aria-label="${cat.name}: ${int(values[cat.id])} parameters, ${percent(values[cat.id]/values.total)}. Inspect category." aria-pressed="${state.budgetCategory===cat.id}"></button>`).join("");
+      $("budgetTable").innerHTML=activeCategories.map(cat=>`<tr><td><button class="table-select" data-category="${cat.id}"><i class="swatch" style="background:${cat.color}"></i>${cat.name}</button></td><td>${int(values[cat.id])}</td><td>${percent(values[cat.id]/values.total)}</td></tr>`).join("");
       [$("budgetStack"),$("budgetTable")].forEach(root=>root.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{state.budgetCategory=button.dataset.category;renderBudget();})));
       const notes={
         mlp:`<strong>MLP projections · ${percent(values.mlp/values.total)} of all parameters.</strong> Each block contains two matrices of size ${config.width} × ${config.width*config.mlp}. MLP parameters scale linearly with expansion and quadratically with model width.`,
         attention:`<strong>Attention projections · ${percent(values.attention/values.total)} of all parameters.</strong> Q and output projections use the full width. K and V each use ${config.width*cfg.num_kv_heads/cfg.num_heads} features, thanks to ${cfg.num_heads}:${cfg.num_kv_heads} grouped-query sharing.`,
-        embedding:`<strong>Shared embedding / head · counted once.</strong> A ${cfg.vocab_size} × ${config.width} table contributes ${int(values.embedding)} parameters. Reusing it as the output head avoids a second table of equal size.`,
-        controls:`<strong>Small tensors, structural effects.</strong> Per-block controls include two residual mixing vectors, attention and MLP scale vectors, and ${cfg.num_heads} query gains. ${Math.floor(config.depth/2)} learned skip vectors add ${int(Math.floor(config.depth/2)*config.width)} more parameters. RMSNorm and RoPE add no trainable parameters here.`
+        embedding:cfg.tie_embeddings?`<strong>Shared embedding / head · counted once.</strong> A ${cfg.vocab_size} × ${config.width} table contributes ${int(values.embedding)} parameters. Reusing it as the output head avoids a second table of equal size.`:`<strong>Separate embedding and head.</strong> Two ${cfg.vocab_size} × ${config.width} matrices contribute ${int(values.embedding)} parameters in total.`,
+        controls:`<strong>Small tensors, structural effects.</strong> Per-block controls include two residual mixing vectors, attention and MLP scale vectors, and ${cfg.num_heads} query gains. ${Math.floor(config.depth/2)} learned skip vectors add ${int(Math.floor(config.depth/2)*config.width)} more parameters. RMSNorm and RoPE add no trainable parameters here.`,
+        pkm:`<strong>Memory branches · ${values.branches} active.</strong> Query/output projections, subkey tables, value rows, mem_scale and scalar query gain are all counted. This estimate preserves the selected start index ${derived.pkm_effective_start} and the source's subkey and value dimensions. The actual exporter stores quantized value levels in int8 containers plus row scales; its file size is separate from the ideal uniform storage floor above.`
       };
       $("budgetNote").innerHTML=notes[state.budgetCategory];
       if(focusCategory!==undefined)$(focusOrigin).querySelector(`[data-category="${focusCategory}"]`)?.focus({preventScroll:true});
@@ -647,6 +799,21 @@
         const input=$(id);input.min=Math.min(Number(input.min),value);input.max=Math.max(Number(input.max),value);if(id==="budgetWidth"&&value%128!==0)input.step=String(cfg.num_heads*2);input.value=value;
       });
       $("precision").value="8";state.budgetCategory="mlp";renderBudget();
+      $("budgetFixed").textContent=`Vocabulary stays at ${int(cfg.vocab_size)}. Query / KV heads stay at ${cfg.num_heads} / ${cfg.num_kv_heads}. ${cfg.tie_embeddings?"Embedding and output weights are tied.":"Embedding and output weights are separate."}${isTorch()?` PKM start index stays at ${derived.pkm_effective_start}; branch count follows depth.`:""} These controls change this estimate only.`;
+    }
+    function activateVariant(id) {
+      const next=explorer.variants.find(item=>item.id===id);
+      if(!next)return;
+      if(animationHandle){cancelAnimationFrame(animationHandle);animationHandle=0;}
+      variant=next;architecture=variant.architecture;cfg=architecture.defaults;derived=architecture.derived;components=architecture.components;
+      sequence=["embedding",...architecture.blocks.map(block=>block.id),"output"];
+      Object.assign(state,{step:0,playing:false,progress:0,block:0,operation:0,blockPlaying:false,blockProgress:0,pkmStep:0,pkmPlaying:false,pkmProgress:0,head:0,query:Math.min(3,tokens.length-1)});
+      frameTime=0;$("modelSelect").value=id;$("pkmToken").value="0";$("pkmGain").value="1";
+      $("blockSelect").innerHTML=architecture.blocks.map(block=>`<option value="${block.global_index}">${block.label} · ${block.stage}${block.pkm?" + PKM":""}</option>`).join("");
+      $("scrubber").max=sequence.length-1;
+      const widthInput=$("budgetWidth"),quantum=cfg.num_heads*2;
+      widthInput.min=Math.ceil(128/quantum)*quantum;widthInput.max=Math.floor(1024/quantum)*quantum;widthInput.step=128%quantum===0?128:quantum;
+      renderConfiguration();renderStats();renderBlock();initAttention();resetBudget();renderPkm();switchView(state.view);renderInspector();
     }
     function setMotion(enabled) {
       state.motion=enabled;document.body.classList.toggle("no-motion",!enabled);
@@ -659,7 +826,7 @@
       dot.setAttribute("cx",point.x);dot.setAttribute("cy",point.y);dot.setAttribute("visibility","visible");
     }
     function startAnimation() {
-      if(!animationHandle&&(state.playing||state.blockPlaying)&&!document.hidden){frameTime=0;animationHandle=requestAnimationFrame(animationFrame);}
+      if(!animationHandle&&(state.playing||state.blockPlaying||state.pkmPlaying)&&!document.hidden){frameTime=0;animationHandle=requestAnimationFrame(animationFrame);}
     }
     function animationFrame(now) {
       animationHandle=0;
@@ -677,9 +844,13 @@
       if(state.blockPlaying&&state.view==="block"){
         state.blockProgress+=elapsed/1600;
         if(state.motion)$("activationDemo").querySelectorAll(".activation-bar").forEach((bar,i)=>{bar.style.transform=`scaleY(${.8+.2*Math.sin(state.blockProgress*5+i*.4)})`;});
-        if(state.blockProgress>=1){state.blockProgress=0;if(state.operation===5){state.blockPlaying=false;$("blockPlay").innerHTML=icon("play")+"<span>Replay block</span>";}else{state.operation++;renderBlock();}}
+        if(state.blockProgress>=1){state.blockProgress=0;if(state.operation===blockOperations().length-1){state.blockPlaying=false;$("blockPlay").innerHTML=icon("play")+"<span>Replay block</span>";}else{state.operation++;renderBlock();}}
       }
-      if((state.playing||state.blockPlaying)&&!document.hidden)animationHandle=requestAnimationFrame(animationFrame);
+      if(state.pkmPlaying&&state.view==="pkm"){
+        state.pkmProgress+=elapsed/1500;
+        if(state.pkmProgress>=1){state.pkmProgress=0;if(state.pkmStep===5)state.pkmPlaying=false;else state.pkmStep++;renderPkm();}
+      }
+      if((state.playing||state.blockPlaying||state.pkmPlaying)&&!document.hidden)animationHandle=requestAnimationFrame(animationFrame);
     }
     document.querySelectorAll(".tab").forEach(tab=>{
       tab.addEventListener("click",()=>switchView(tab.dataset.view));
@@ -693,15 +864,17 @@
     $("residualToggle").addEventListener("click",event=>{state.residual=!state.residual;event.currentTarget.setAttribute("aria-pressed",String(state.residual));if(state.residual&&(state.step===0||state.step===sequence.length-1))selectStage(1);updateTopology();});
     $("motionToggle").addEventListener("click",()=>setMotion(!state.motion));
     reducedMotion.addEventListener("change",event=>setMotion(!event.matches));
-    $("blockSelect").innerHTML=architecture.blocks.map(block=>`<option value="${block.global_index}">${block.label} · ${block.stage}</option>`).join("");
-    $("blockSelect").addEventListener("change",event=>{state.block=Number(event.target.value);renderBlock();});
-    $("blockPlay").addEventListener("click",()=>{if(state.operation===5)state.operation=0;state.blockPlaying=!state.blockPlaying;state.blockProgress=0;renderBlock();$("blockPlay").innerHTML=icon(state.blockPlaying?"pause":"play")+`<span>${state.blockPlaying?"Pause block":"Animate block"}</span>`;startAnimation();});
+    $("blockSelect").addEventListener("change",event=>{state.block=Number(event.target.value);state.operation=0;state.blockPlaying=false;state.blockProgress=0;renderBlock();$("blockPlay").innerHTML=icon("play")+"<span>Animate block</span>";});
+    $("blockPlay").addEventListener("click",()=>{if(state.operation===blockOperations().length-1)state.operation=0;state.blockPlaying=!state.blockPlaying;state.blockProgress=0;renderBlock();$("blockPlay").innerHTML=icon(state.blockPlaying?"pause":"play")+`<span>${state.blockPlaying?"Pause block":"Animate block"}</span>`;startAnimation();});
+    $("modelSelect").innerHTML=explorer.variants.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join("");
+    $("modelSelect").addEventListener("change",event=>activateVariant(event.target.value));
+    $("loadPkm").addEventListener("click",()=>{const available=explorer.variants.find(item=>(item.architecture.derived.pkm_branch_count||0)>0);if(available)activateVariant(available.id);});
+    $("pkmPlay").addEventListener("click",()=>{if(state.pkmStep===5)state.pkmStep=0;state.pkmPlaying=!state.pkmPlaying;state.pkmProgress=0;renderPkm();startAnimation();});
+    ["pkmToken","pkmGain"].forEach(id=>$(id).addEventListener("input",renderPkm));
     $("temperature").addEventListener("input",event=>{state.temperature=Number(event.target.value);renderAttention();});
     $("ropePosition").addEventListener("input",renderRoPE);$("ropePair").addEventListener("change",renderRoPE);
     ["budgetDepth","budgetWidth","budgetMlp"].forEach(id=>$(id).addEventListener("input",renderBudget));$("precision").addEventListener("change",renderBudget);$("budgetReset").addEventListener("click",resetBudget);
-    $("budgetFixed").textContent=`Vocabulary stays at ${int(cfg.vocab_size)}. Query / KV heads stay at ${cfg.num_heads} / ${cfg.num_kv_heads}. Embedding and output weights remain tied. Controls affect this estimate only.`;
-    const widthInput=$("budgetWidth");const widthQuantum=cfg.num_heads*2;widthInput.min=Math.ceil(128/widthQuantum)*widthQuantum;widthInput.max=Math.floor(1024/widthQuantum)*widthQuantum;if(128%widthQuantum!==0)widthInput.step=widthQuantum;
-    renderStats();setMotion(state.motion);renderTopology();renderInspector();updateTransport();renderBlock();initAttention();resetBudget();
+    setMotion(state.motion);activateVariant(variant.id);
     new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width&&width!==topologyWidth&&state.view==="overview")renderTopology();}).observe($("diagramSurface"));
     document.addEventListener("visibilitychange",()=>{frameTime=0;if(document.hidden&&animationHandle){cancelAnimationFrame(animationHandle);animationHandle=0;}else startAnimation();});
   </script>

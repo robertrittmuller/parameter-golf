@@ -7,8 +7,7 @@ import json
 from pathlib import Path
 
 
-HTML_TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "train_gpt_mlx_architecture.html"
-PKM_TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "train_gpt_architecture.html"
+HTML_TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "architecture_explorer.html"
 
 
 TARGET_DEFAULTS = {
@@ -26,8 +25,9 @@ TARGET_DEFAULTS = {
     "qk_gain_init",
 }
 
-# Present only in scripts that ship the opt-in product-key memory branches.
+# Implementation-specific settings: MLX loss chunking and PyTorch memory.
 OPTIONAL_DEFAULTS = {
+    "logit_chunk_tokens",
     "pkm_start_layer",
     "pkm_slots_per_side",
     "pkm_subkey_dim",
@@ -397,58 +397,70 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
     return architecture
 
 
+def model_variant(architecture: dict[str, object], source_name: str, variant_id: str, label: str) -> dict[str, object]:
+    return {
+        "id": variant_id,
+        "label": label,
+        "framework": "PyTorch" if "pkm_start_layer" in architecture["defaults"] else "MLX",
+        "source_name": source_name,
+        "architecture": architecture,
+    }
+
+
+def build_explorer(root: Path, pkm_start_layer_override: int | None = None) -> dict[str, object]:
+    mlx = build_architecture(root / "train_gpt_mlx.py")
+    pytorch = build_architecture(root / "train_gpt.py")
+    start = int(pytorch["defaults"]["num_layers"]) - 1 if pkm_start_layer_override is None else pkm_start_layer_override
+    pkm = build_architecture(root / "train_gpt.py", start)
+    return {
+        "initial_variant": "mlx",
+        "variants": [
+            model_variant(mlx, "train_gpt_mlx.py", "mlx", "MLX · source defaults"),
+            model_variant(pytorch, "train_gpt.py", "pytorch", "PyTorch · source defaults"),
+            model_variant(pkm, "train_gpt.py", "pytorch-pkm", f"PyTorch + PKM · start index {start}"),
+        ],
+    }
+
+
+def build_explorer_html(explorer: dict[str, object]) -> str:
+    explorer_json = json.dumps(explorer, separators=(",", ":")).replace("</", "<\\/")
+    return HTML_TEMPLATE_PATH.read_text().replace("__EXPLORER_JSON__", explorer_json)
+
+
 def build_html(architecture: dict[str, object], source_name: str) -> str:
-    template_path = PKM_TEMPLATE_PATH if "pkm_start_layer" in architecture["defaults"] else HTML_TEMPLATE_PATH
-    architecture_json = json.dumps(architecture, separators=(",", ":")).replace("</", "<\\/")
-    pkm_sentence = ""
-    if "pkm_start_layer" in architecture["defaults"]:
-        derived = architecture["derived"]
-        pkm_sentence = f" This view uses PKM_START_LAYER={derived['pkm_effective_start']}."
-        if derived["pkm_effective_start"] != derived["pkm_source_default_start"]:
-            pkm_sentence += f" It overrides the source default of {derived['pkm_source_default_start']}."
-        if derived["pkm_branch_count"]:
-            branch_word = "branch" if derived["pkm_branch_count"] == 1 else "branches"
-            pkm_sentence += (
-                f" PKM runs after the MLP residual from Block {derived['pkm_effective_start'] + 1} "
-                f"(zero-based index {derived['pkm_effective_start']}; {derived['pkm_branch_count']} active {branch_word})."
-            )
-        else:
-            pkm_sentence += " No product-key memory branches are active."
-        if derived["pkm_source_default_start"] == -1:
-            pkm_sentence += " PKM is disabled by default in the training script."
-    return (
-        template_path.read_text().replace("__ARCHITECTURE_JSON__", architecture_json)
-        .replace("__SOURCE_NAME__", source_name)
-        .replace("__PKM_SENTENCE__", pkm_sentence)
-    )
+    """Single-source mode uses the same interface as the combined explorer."""
+    variant = model_variant(architecture, source_name, "source", source_name)
+    return build_explorer_html({"initial_variant": "source", "variants": [variant]})
 
 
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
-    parser = argparse.ArgumentParser(description="Generate an interactive HTML5 architecture map for a training script.")
+    parser = argparse.ArgumentParser(description="Generate the combined MLX and PyTorch/PKM architecture explorer.")
     parser.add_argument(
         "--source",
         type=Path,
-        default=root / "train_gpt_mlx.py",
-        help="Path to the source training script.",
+        default=None,
+        help="Optional training script for a single-source explorer; by default include both implementations.",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=root / "artifacts" / "train_gpt_mlx_architecture.html",
+        default=root / "artifacts" / "architecture_explorer.html",
         help="Output HTML path.",
     )
     parser.add_argument(
         "--pkm-start-layer",
         type=int,
         default=None,
-        help="Visualize product-key memory branches as if PKM_START_LAYER were this value "
-        "(only meaningful for sources that define the PKM hyperparameters).",
+        help="PKM example start index (default: last PyTorch block). In single-source mode, override that source's PKM start.",
     )
     args = parser.parse_args()
 
-    architecture = build_architecture(args.source.resolve(), pkm_start_layer_override=args.pkm_start_layer)
-    html = build_html(architecture, args.source.name)
+    if args.source is None:
+        html = build_explorer_html(build_explorer(root, args.pkm_start_layer))
+    else:
+        architecture = build_architecture(args.source.resolve(), pkm_start_layer_override=args.pkm_start_layer)
+        html = build_html(architecture, args.source.name)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(html)
     print(f"Wrote {args.output}")

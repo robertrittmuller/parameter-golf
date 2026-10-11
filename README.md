@@ -98,25 +98,27 @@ Validation always runs on the full `fineweb_val_*` split, which is the fixed fir
 
 ### Architecture Visualization
 
-If you want a visual map of the baseline MLX model, generate the standalone HTML5 architecture view:
+Generate the standalone architecture explorer for both implementations:
 
 ```bash
 python3 tools/generate_train_gpt_mlx_viz.py
 ```
 
-This writes `artifacts/train_gpt_mlx_architecture.html`, a self-contained architecture explorer for `train_gpt_mlx.py`. Open it in a browser to animate the forward pass, inspect layers and reversed skip connections, step through a transformer block, explore causal grouped-query attention, and adjust a hypothetical parameter budget. It works offline and includes reduced-motion support; attention scores and activation bars are illustrative rather than measured model outputs.
+This writes `artifacts/architecture_explorer.html`. The model selector switches between the MLX source defaults, PyTorch source defaults, and a PyTorch example with PKM enabled in the last block. All three use the same dark blue interface, with source-specific parameter counts, layer details, and loss explanations.
 
-The MLX interface template lives in `tools/templates/train_gpt_mlx_architecture.html`. The generator reads the training script’s defaults and embeds the architecture data into the standalone artifact. The PyTorch/product-key-memory interface is preserved separately in `tools/templates/train_gpt_architecture.html`.
+Animate the forward pass, inspect reversed skips, step through a block, explore causal grouped-query attention, or adjust a hypothetical parameter budget. The PKM lab animates the full product-key score grid, top-k selection, softmax-weighted value retrieval, and residual update. Its export panel reports value-table tensor bytes before serialization and compression, including the int8 containers and row scales. It works offline and supports reduced motion. Attention scores, memory scores, and activation bars are illustrative rather than measured model outputs.
 
-To reproduce the PyTorch example with PKM enabled in the last block (zero-based index 8):
+The training script defaults to `PKM_START_LAYER=-1`, which disables PKM. The example explicitly overrides that value to the last block's zero-based index (8 at the current depth). Set a different example start with `--pkm-start-layer`. The generator reads both scripts without importing torch or MLX and uses one template, `tools/templates/architecture_explorer.html`.
+
+For a separate single-source explorer:
 
 ```bash
 python3 tools/generate_train_gpt_mlx_viz.py \
   --source train_gpt.py --pkm-start-layer 8 \
-  --output artifacts/train_gpt_architecture.html
+  --output /tmp/pytorch_architecture.html
 ```
 
-The training script defaults to `PKM_START_LAYER=-1`, which disables PKM; omit `--pkm-start-layer` to visualize that baseline. The PyTorch page explains the full product-key score grid and reports value-table tensor bytes under the source export defaults, before serialization metadata and compression. Low-bit quantization levels are stored in `torch.int8` containers, without bit packing.
+Run generator regression checks with `python3 -m unittest discover -s tests -v`.
 
 ### Scaling Up to a Remote Machine
 

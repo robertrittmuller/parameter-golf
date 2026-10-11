@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.generate_train_gpt_mlx_viz import build_architecture, build_html
+from tools.generate_train_gpt_mlx_viz import build_architecture, build_explorer, build_explorer_html, build_html
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,18 +109,39 @@ class ArchitectureGeneratorTests(unittest.TestCase):
         architecture = self.modified_source([("class Hyperparameters:", 'raise RuntimeError("must not execute")\n\nclass Hyperparameters:')])
         self.assertEqual(architecture["derived"]["pkm_branch_count"], 1)
 
-    def test_checked_in_artifacts_match_sources_and_templates(self):
-        for source, artifact, start in (
-            (TORCH_SOURCE, "train_gpt_architecture.html", 8),
-            (MLX_SOURCE, "train_gpt_mlx_architecture.html", None),
-        ):
-            with self.subTest(source=source.name):
-                saved = (ROOT / "artifacts" / artifact).read_text()
-                embedded = json.loads(re.search(r"const architecture = (\{.*\});", saved).group(1))
-                architecture = build_architecture(source, start)
-                # The generator records an absolute path, which varies by checkout.
-                architecture["source_path"] = embedded["source_path"]
-                self.assertEqual(saved, build_html(architecture, source.name))
+    def test_combined_explorer_preserves_both_source_defaults(self):
+        explorer = build_explorer(ROOT)
+        variants = {variant["id"]: variant for variant in explorer["variants"]}
+        self.assertEqual(explorer["initial_variant"], "mlx")
+        self.assertEqual(variants["mlx"]["framework"], "MLX")
+        self.assertEqual(variants["pytorch"]["framework"], "PyTorch")
+        self.assertEqual(variants["mlx"]["architecture"], build_architecture(MLX_SOURCE))
+        self.assertEqual(variants["pytorch"]["architecture"], build_architecture(TORCH_SOURCE))
+        self.assertEqual(variants["pytorch-pkm"]["architecture"], build_architecture(TORCH_SOURCE, 8))
+        self.assertEqual(variants["mlx"]["architecture"]["defaults"]["logit_chunk_tokens"], 0)
+
+    def test_example_override_does_not_change_pytorch_default_configuration(self):
+        explorer = build_explorer(ROOT, 7)
+        baseline, example = (variant["architecture"] for variant in explorer["variants"][1:])
+        self.assertEqual(baseline["derived"]["pkm_effective_start"], -1)
+        self.assertEqual(example["derived"]["pkm_effective_start"], 7)
+        self.assertEqual(example["derived"]["pkm_branch_count"], 2)
+
+    def test_single_source_mode_uses_the_shared_interface(self):
+        architecture = build_architecture(TORCH_SOURCE, 8)
+        html = build_html(architecture, TORCH_SOURCE.name)
+        embedded = json.loads(re.search(r"const explorer = (\{.*\});", html).group(1))
+        self.assertEqual(len(embedded["variants"]), 1)
+        self.assertEqual(embedded["variants"][0]["architecture"], architecture)
+
+    def test_checked_in_artifact_matches_sources_and_template(self):
+        saved = (ROOT / "artifacts" / "architecture_explorer.html").read_text()
+        embedded = json.loads(re.search(r"const explorer = (\{.*\});", saved).group(1))
+        explorer = build_explorer(ROOT)
+        for actual, expected in zip(embedded["variants"], explorer["variants"]):
+            # The generator records an absolute path, which varies by checkout.
+            expected["architecture"]["source_path"] = actual["architecture"]["source_path"]
+        self.assertEqual(saved, build_explorer_html(explorer))
 
 
 if __name__ == "__main__":
