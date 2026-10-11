@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Parameter Golf · Architecture explorer</title>
+  <style>
+    :root { --bg:#080d14; --surface:#101722; --raised:#151e2b; --line:#263140; --text:#edf3fa; --muted:#99a9bd; --dim:#73869c; --mint:#7de8c1; --violet:#b3a1ff; --blue:#7ab8fa; --amber:#f2cd83; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace; --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 var(--sans); -webkit-font-smoothing:antialiased; }
+    body::before { content:""; position:absolute; inset:0 0 auto; height:700px; pointer-events:none; background:radial-gradient(ellipse at 76% 5%,#23423d45,transparent 50%); z-index:-1; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    button,select { color:var(--text); }
+    button { border:1px solid var(--line); background:var(--raised); border-radius:7px; padding:9px 13px; transition:background .18s,border-color .18s,color .18s; }
+    button:hover { background:#202d3c; border-color:#526379; }
+    button:disabled { cursor:default; opacity:.4; }
+    :focus-visible { outline:2px solid var(--mint); outline-offset:4px; }
+    input[type="range"] { width:100%; accent-color:var(--mint); cursor:pointer; }
+    select { border:1px solid var(--line); border-radius:6px; background:var(--surface); padding:7px 9px; }
+    a { color:var(--mint); }
+    svg { display:block; }
+    .icon { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+    .icon-defs { position:absolute; width:0; height:0; overflow:hidden; }
+    .shell { max-width:1560px; margin:auto; padding:0 40px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; min-height:84px; border-bottom:1px solid var(--line); gap:16px; }
+    .brand { display:flex; align-items:center; gap:13px; font-weight:650; letter-spacing:-.3px; font-size:16px; }
+    .brand-mark { display:grid; place-items:center; width:36px; height:36px; border:1px solid #7de8c155; border-radius:9px; color:var(--mint); background:#7de8c10a; }
+    .brand-mark .icon { width:22px; height:22px; }
+    .brand-divider { width:1px; height:18px; background:var(--line); margin:0 7px; }
+    .brand-sub { font-size:13px; font-weight:400; color:var(--muted); letter-spacing:0; }
+    .top-actions { display:flex; align-items:center; gap:20px; }
+    .source-badge { display:flex; align-items:center; gap:7px; font:11px var(--mono); color:var(--muted); }
+    .status-dot { width:6px; height:6px; border-radius:50%; background:var(--mint); box-shadow:0 0 12px #7de8c150; display:inline-block; }
+    .quiet-button { display:flex; align-items:center; gap:7px; font-size:12px; background:transparent; }
+    .hero { display:flex; justify-content:space-between; align-items:center; gap:36px; padding:45px 0 32px; }
+    .eyebrow { display:flex; gap:9px; align-items:center; font:11px var(--mono); letter-spacing:1.8px; text-transform:uppercase; color:var(--mint); }
+    .eyebrow::before { content:""; width:18px; height:1px; background:var(--mint); }
+    h1 { font-size:clamp(36px,4.1vw,64px); font-weight:580; line-height:1.08; letter-spacing:-2.6px; margin:17px 0; }
+    h1 span { color:var(--mint); }
+    .hero p { color:var(--muted); max-width:640px; margin:0; font-size:15px; line-height:1.8; }
+    .hero-module { width:275px; flex-shrink:0; display:flex; justify-content:center; align-items:center; gap:22px; }
+    .chip-graphic { width:106px; height:112px; overflow:visible; color:var(--mint); }
+    .chip-graphic .orbit { transform-origin:53px 56px; animation:orbit 24s linear infinite; }
+    @keyframes orbit { to { transform:rotate(360deg); } }
+    .module-copy { font:11px/2 var(--mono); color:var(--dim); }
+    .module-copy strong { display:block; font-size:14px; color:var(--text); letter-spacing:1.4px; font-weight:500; }
+    .module-copy span { color:var(--mint); }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:10px; background:#10172290; margin:0 0 26px; }
+    .stat { padding:18px 24px; border-right:1px solid var(--line); }
+    .stat:last-child { border-right:0; }
+    .stat-label { font-size:11px; color:var(--muted); margin-bottom:4px; }
+    .stat-value { font:500 26px/1.25 var(--mono); letter-spacing:-1px; }
+    .stat-value small { font:12px var(--sans); color:var(--muted); letter-spacing:0; margin-left:8px; }
+    .tabs { display:flex; gap:30px; border-bottom:1px solid var(--line); margin-bottom:26px; }
+    .tab { background:none; border:0; border-radius:0; padding:14px 0 15px; color:var(--muted); font-size:13px; position:relative; white-space:nowrap; }
+    .tab:hover { background:none; color:var(--text); }
+    .tab[aria-selected="true"] { color:var(--mint); }
+    .tab[aria-selected="true"]::after { content:""; position:absolute; bottom:-1px; left:0; right:0; height:2px; background:var(--mint); }
+    .tab span { font:10px var(--mono); color:var(--dim); margin-right:9px; }
+    [hidden] { display:none!important; }
+    .workspace { display:grid; grid-template-columns:minmax(0,1fr) 326px; gap:20px; align-items:start; }
+    .panel { border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden; min-width:0; }
+    .panel-heading { padding:20px 23px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .panel-heading h2 { margin:0; font-size:15px; font-weight:550; letter-spacing:-.2px; }
+    .panel-heading p { margin:3px 0 0; font-size:11px; color:var(--muted); }
+    .tag { font:10px var(--mono); letter-spacing:.4px; padding:4px 7px; border-radius:4px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+    .tag.mint { background:#7de8c109; border-color:#7de8c132; color:var(--mint); }
+    .toolbar { padding:12px 23px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #26314080; }
+    .toggle-group { display:flex; gap:7px; flex-wrap:wrap; }
+    .toggle { font-size:11px; padding:6px 9px; background:transparent; color:var(--muted); display:flex; align-items:center; gap:7px; }
+    .toggle::before { content:""; height:5px; width:5px; border-radius:50%; background:var(--dim); }
+    .toggle[aria-pressed="true"] { border-color:#b3a1ff50; color:var(--violet); background:#b3a1ff09; }
+    .toggle[aria-pressed="true"]::before { background:var(--violet); }
+    .toggle:last-child[aria-pressed="true"] { color:var(--blue); border-color:#7ab8fa50; background:#7ab8fa09; }
+    .toggle:last-child[aria-pressed="true"]::before { background:var(--blue); }
+    .legend { display:flex; gap:16px; font:10px var(--mono); color:var(--muted); flex-wrap:wrap; }
+    .legend span { display:flex; align-items:center; gap:6px; }
+    .legend i { width:6px; height:6px; background:var(--mint); border-radius:1px; }
+    .legend .decoder i { background:var(--violet); }
+    .diagram-surface { position:relative; background:radial-gradient(ellipse at 50% 90%,#7de8c106,transparent 55%),radial-gradient(#667b8f20 1px,transparent 1px); background-size:auto,20px 20px; }
+    #topology { width:100%; overflow:visible; }
+    .diagram-node { cursor:pointer; outline:none; }
+    .diagram-node .node-body { fill:#131e2b; stroke:#304153; stroke-width:1; transition:fill .2s,stroke .2s; }
+    .diagram-node:hover .node-body { fill:#1b2b39; stroke:#6a849b; }
+    .diagram-node.selected .node-body,.diagram-node:focus-visible .node-body { stroke:var(--mint); fill:#142c2c; stroke-width:1.7; }
+    .diagram-node.decoder.selected .node-body { fill:#27213b; stroke:var(--violet); }
+    .diagram-node.visited .node-body { stroke:#527a71; }
+    .diagram-node text { pointer-events:none; font-family:var(--sans); }
+    .node-name { fill:var(--text); font-size:14px; font-weight:550; }
+    .node-sub { fill:var(--muted); font:10px var(--mono)!important; }
+    .node-index { fill:var(--mint); font:12px var(--mono)!important; }
+    .decoder .node-index { fill:var(--violet); }
+    .edge { fill:none; stroke:#405362; stroke-width:1.5; }
+    .edge.traversed { stroke:#7de8c16b; }
+    .edge.current { stroke:var(--mint); stroke-width:2; }
+    .skip-edge { fill:none; stroke:var(--violet); stroke-width:1.2; opacity:.25; stroke-dasharray:4 5; }
+    .skip-edge.highlight { opacity:.95; stroke-width:1.7; }
+    .residual-edge { fill:none; stroke:var(--blue); stroke-width:1.5; stroke-dasharray:3 5; opacity:.75; }
+    .flow-dot { fill:var(--mint); filter:url(#dotGlow); }
+    .skip-dot { fill:var(--violet); filter:url(#dotGlow); }
+    .weight-share { fill:none; stroke:var(--blue); stroke-width:1; opacity:.3; stroke-dasharray:3 5; }
+    .weight-share.active { opacity:.9; stroke-width:1.6; }
+    .weight-label { fill:var(--blue); font:9px var(--mono); opacity:.65; }
+    .diagram-label { fill:var(--dim); font:10px var(--mono); letter-spacing:1px; }
+    .bridge-label { fill:var(--violet); font:10px var(--mono); }
+    .memory-monitor { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:13px 22px; border-top:1px solid #26314080; background:#0d141e; }
+    .memory-label { font:9px var(--mono); color:var(--dim); margin-right:5px; }
+    .memory-chip { padding:4px 8px; border:1px dashed #304153; border-radius:4px; font:10px var(--mono); color:var(--dim); transition:background .3s,color .3s,border-color .3s; }
+    .memory-chip.saved { color:var(--violet); border:1px solid #b3a1ff60; background:#b3a1ff12; }
+    .memory-chip.restored { opacity:.45; text-decoration:line-through; }
+    .memory-count { margin-left:auto; color:var(--muted); font:9px var(--mono); }
+    .run-status { display:flex; align-items:center; gap:6px; font:10px var(--mono); color:var(--mint); }
+    .transport { padding:17px 22px 18px; border-top:1px solid var(--line); background:#0d141e; }
+    .transport-main { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .transport-buttons { display:flex; gap:6px; align-items:center; }
+    .primary { background:var(--mint); color:#082319; border-color:var(--mint); font-weight:600; display:inline-flex; gap:8px; align-items:center; }
+    .primary:hover { background:#a0f1d4; border-color:#a0f1d4; }
+    .icon-button { display:grid; place-items:center; min-width:35px; padding:9px; background:transparent; }
+    .transport-meta { display:flex; align-items:center; gap:12px; color:var(--muted); font:11px var(--mono); }
+    .transport-meta select { font-size:10px; }
+    .scrubber-row { display:flex; gap:13px; align-items:center; padding-top:12px; }
+    .scrubber-row span { font:10px var(--mono); color:var(--dim); flex-shrink:0; }
+    .trace-caption { margin:8px 0 0; color:var(--muted); font-size:11px; }
+    .inspector { position:sticky; top:20px; }
+    .inspector-body { padding:22px; }
+    .kicker { color:var(--mint); font:10px var(--mono); text-transform:uppercase; letter-spacing:1.3px; margin-bottom:10px; }
+    .inspector h3 { font-size:23px; line-height:1.2; letter-spacing:-.7px; margin:0 0 13px; font-weight:550; }
+    .description { font-size:12px; color:var(--muted); line-height:1.9; margin:0 0 20px; }
+    .detail-row { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding:11px 0; font-size:11px; }
+    .detail-row span { color:var(--muted); }
+    .detail-row strong { font:11px var(--mono); font-weight:400; text-align:right; }
+    .code { font:11px/1.8 var(--mono); color:var(--mint); background:#0b111a; border:1px solid #26314090; padding:12px; border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; margin:14px 0; }
+    .callout { border-left:2px solid var(--violet); padding:1px 0 1px 12px; margin:18px 0; font-size:11px; line-height:1.9; color:var(--muted); }
+    .callout strong { color:var(--violet); font-weight:500; }
+    .source-line { font:10px var(--mono); color:var(--dim); margin-top:20px; overflow-wrap:anywhere; }
+    .full-button { width:100%; justify-content:center; margin-top:8px; font-size:12px; }
+    .mini-bar { display:flex; height:5px; gap:2px; border-radius:3px; overflow:hidden; margin:17px 0 12px; background:var(--line); }
+    .mini-bar span { background:var(--mint); min-width:2px; }
+    .mini-bar span:nth-child(2) { background:var(--violet); }
+    .mini-bar span:nth-child(3) { background:var(--amber); }
+    .mini-legend { display:grid; gap:7px; font-size:10px; color:var(--muted); }
+    .mini-legend div { display:flex; justify-content:space-between; }
+    .insight-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:26px; }
+    .insight { padding:22px 0; border-top:1px solid var(--line); }
+    .insight-number { font:10px var(--mono); color:var(--mint); }
+    .insight h3 { margin:9px 0 7px; font-size:14px; font-weight:500; }
+    .insight p { color:var(--muted); font-size:12px; line-height:1.9; margin:0; }
+    .view-intro { display:flex; justify-content:space-between; gap:20px; align-items:end; margin:5px 0 22px; }
+    .view-intro h2 { font-size:28px; letter-spacing:-.8px; font-weight:550; margin:0 0 7px; }
+    .view-intro p { margin:0; max-width:680px; color:var(--muted); font-size:13px; }
+    .view-intro label { color:var(--muted); font-size:11px; display:flex; gap:10px; align-items:center; flex-shrink:0; }
+    .lab-content { padding:25px; }
+    .block-steps { display:grid; gap:12px; }
+    .block-step { display:flex; align-items:center; gap:15px; width:100%; text-align:left; padding:17px; background:#121d29; position:relative; }
+    .block-step[aria-pressed="true"] { border-color:var(--mint); background:#7de8c10c; }
+    .step-num { font:12px var(--mono); color:var(--dim); border-right:1px solid var(--line); padding-right:15px; }
+    .block-step[aria-pressed="true"] .step-num { color:var(--mint); }
+    .step-copy { flex:1; }
+    .step-copy strong { display:block; font-size:13px; font-weight:500; }
+    .step-copy small { display:block; font:10px var(--mono); color:var(--muted); padding-top:5px; }
+    .step-shape { font:10px var(--mono); color:var(--mint); flex-shrink:0; }
+    .block-step::after { content:""; position:absolute; width:1px; height:12px; background:#607668; bottom:-13px; left:34px; }
+    .block-step:last-child::after { display:none; }
+    .residual-note { display:flex; gap:10px; align-items:start; color:var(--muted); margin:20px 0 0; font-size:11px; }
+    .residual-note .icon { color:var(--blue); margin-top:2px; }
+    .lab-demo { height:120px; display:flex; align-items:center; justify-content:center; gap:4px; margin:18px 0 22px; background:radial-gradient(ellipse,#7de8c109,transparent 70%); }
+    .activation-bar { width:9px; border-radius:2px; background:var(--mint); transform-origin:center; transition:height .35s,background .35s; }
+    .attention-layout { display:grid; grid-template-columns:minmax(0,1fr) 326px; gap:20px; align-items:start; }
+    .attention-controls { padding:22px 24px 8px; }
+    .control-label { display:flex; justify-content:space-between; align-items:center; font:11px var(--mono); color:var(--muted); margin:0 0 12px; gap:8px; }
+    .tokens { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:22px; }
+    .token { font:12px var(--mono); padding:8px 12px; background:#0e1620; color:var(--muted); }
+    .token[aria-pressed="true"] { background:#7de8c114; border-color:var(--mint); color:var(--mint); }
+    .attention-viz { display:grid; grid-template-columns:minmax(230px,1fr) minmax(200px,1fr); gap:32px; padding:0 24px 24px; }
+    .viz-title { font-size:12px; font-weight:500; margin:6px 0 14px; }
+    .heatmap { display:grid; gap:5px; }
+    .heat-cell { aspect-ratio:1; min-width:0; border:1px solid transparent; border-radius:4px; padding:0; font:10px var(--mono); display:grid; place-items:center; color:#defff0; }
+    .heat-cell:hover { border-color:var(--text); }
+    .heat-cell.masked { background:repeating-linear-gradient(135deg,#15202c,#15202c 3px,#111925 3px,#111925 7px); color:#728197; }
+    .heat-cell.selected-row { border-color:#7de8c173; }
+    .heat-axis { display:flex; justify-content:space-around; font:9px var(--mono); color:var(--dim); margin:8px 0; }
+    .weight-list { display:grid; gap:13px; padding:8px 0; }
+    .weight-item { display:grid; grid-template-columns:70px 1fr 34px; gap:10px; align-items:center; font:10px var(--mono); color:var(--muted); }
+    .weight-track { height:8px; background:#243140; border-radius:2px; overflow:hidden; }
+    .weight-fill { height:100%; background:var(--mint); transition:width .35s; }
+    .weight-item.blocked { opacity:.45; }
+    .viz-footnote { color:var(--muted); font-size:11px; line-height:1.8; margin:17px 0 0; }
+    .head-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:18px 0; }
+    .head { font:10px var(--mono); padding:8px 0; color:var(--muted); background:#0e1620; }
+    .head[aria-pressed="true"] { color:var(--violet); border-color:var(--violet); background:#b3a1ff12; }
+    .head-routing { width:100%; height:112px; margin:12px 0 14px; }
+    .rope-panel { margin-top:20px; }
+    .rope-layout { display:grid; grid-template-columns:200px minmax(0,1fr) minmax(230px,.9fr); gap:30px; align-items:center; padding:24px; }
+    .rope-diagram { width:176px; height:176px; margin:auto; }
+    .rope-vector { transform-origin:88px 88px; transition:transform .55s cubic-bezier(.2,.7,.3,1); }
+    .rope-copy h3 { margin:0 0 9px; font-size:16px; font-weight:500; }
+    .rope-copy p { margin:0; color:var(--muted); font-size:12px; line-height:1.9; }
+    .rope-controls .range-label { margin-top:0; }
+    .rope-controls .select-row { margin:14px 0; }
+    .rope-controls .code { font-size:10px; margin-bottom:0; }
+    .range-label { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:22px 0 10px; font-size:11px; color:var(--muted); }
+    .range-label output { font:12px var(--mono); color:var(--mint); }
+    .budget-grid { display:grid; grid-template-columns:300px minmax(0,1fr); gap:20px; }
+    .budget-controls { padding:24px; }
+    .budget-controls .range-label:first-child { margin-top:0; }
+    .select-row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:23px 0; font-size:11px; color:var(--muted); }
+    .budget-summary { display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:24px; border-bottom:1px solid var(--line); }
+    .budget-big { font:32px/1.3 var(--mono); letter-spacing:-1.3px; margin:8px 0; }
+    .budget-summary p { font-size:11px; color:var(--muted); margin:0; }
+    .budget-chart { padding:26px 24px; }
+    .stacked { display:flex; height:32px; gap:3px; overflow:hidden; border-radius:4px; margin:20px 0 26px; }
+    .stacked button { border:0; border-radius:0; padding:0; min-width:5px; opacity:.85; transition:opacity .18s; }
+    .stacked button:hover,.stacked button[aria-pressed="true"] { opacity:1; }
+    .budget-table { width:100%; border-collapse:collapse; font-size:11px; }
+    .budget-table th { color:var(--dim); font-weight:400; font:10px var(--mono); text-align:right; border-bottom:1px solid var(--line); padding:0 0 12px; }
+    .budget-table th:first-child { text-align:left; }
+    .budget-table td { text-align:right; padding:12px 0; border-bottom:1px solid #26314080; font-family:var(--mono); }
+    .budget-table td:first-child { text-align:left; font-family:var(--sans); }
+    .table-select { background:none; border:0; padding:0; font-size:11px; display:inline-flex; align-items:center; gap:8px; }
+    .table-select:hover { background:none; color:var(--mint); }
+    .swatch { width:7px; height:7px; display:inline-block; border-radius:1px; flex-shrink:0; }
+    .budget-note { background:#0c141e; padding:16px; margin-top:22px; border-radius:6px; color:var(--muted); font-size:12px; line-height:1.9; }
+    .budget-note strong { color:var(--text); font-weight:500; }
+    footer { padding:24px 0 28px; margin-top:26px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; color:var(--dim); font:10px/1.8 var(--mono); flex-wrap:wrap; }
+    .no-motion *, .no-motion *::before,.no-motion *::after { animation:none!important; transition:none!important; }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+    @media (min-width:1450px) { .workspace,.attention-layout { grid-template-columns:minmax(0,1fr) 360px; } .inspector-body { padding:26px; } }
+    @media (max-width:1100px) { .shell { padding:0 24px; } .hero-module { display:none; } .workspace,.attention-layout { grid-template-columns:minmax(0,1fr) 290px; } .legend { display:none; } .attention-viz { grid-template-columns:1fr; } .stat { padding:17px; } }
+    @media (max-width:850px) { .workspace,.attention-layout,.budget-grid { grid-template-columns:1fr; } .inspector { position:static; } .inspector-body { display:block; } .attention-viz { grid-template-columns:1fr 1fr; } .source-badge { display:none; } .hero { padding-top:32px; } .tabs { gap:22px; } .insight-grid { gap:18px; } }
+    @media (max-width:1100px) { .rope-layout { grid-template-columns:160px 1fr; gap:24px; } .rope-controls { grid-column:1 / -1; } .rope-diagram { width:150px; height:150px; } }
+    @media (max-width:560px) { .rope-layout { grid-template-columns:1fr; gap:18px; padding:20px; } .rope-controls { grid-column:auto; } }
+    @media (max-width:380px) { .tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 18px; } .tab { text-align:left; font-size:12px; padding:11px 0; } }
+    @media (max-width:560px) { .shell { padding:0 16px; } .topbar { min-height:72px; } .brand-sub,.brand-divider { display:none; } .top-actions { gap:0; } .quiet-button { font-size:10px; padding:7px; } .hero { padding:30px 0 23px; } h1 { letter-spacing:-1.6px; } .hero p { font-size:13px; } .stats { grid-template-columns:1fr 1fr; margin-bottom:16px; } .stat { padding:16px; } .stat:nth-child(2) { border-right:0; } .stat:nth-child(-n+2) { border-bottom:1px solid var(--line); } .stat-value { font-size:23px; } .stat-value small { font-size:10px; } .tabs { gap:0; justify-content:space-between; } .tab { font-size:11px; } .tab span { display:none; } .panel-heading,.toolbar { padding:16px; } .transport { padding:16px; } .transport-meta { gap:8px; } .insight-grid { grid-template-columns:1fr; gap:0; } .insight { padding:18px 0; } .view-intro { align-items:start; flex-direction:column; } .view-intro h2 { font-size:25px; } .lab-content { padding:16px; } .block-step { padding:14px 12px; gap:10px; } .step-copy small { font-size:9px; } .step-num { padding-right:9px; } .step-shape { font-size:9px; } .attention-viz { grid-template-columns:1fr; gap:16px; padding:0 18px 20px; } .attention-controls { padding:20px 18px 8px; } .budget-summary { padding:20px; gap:14px; } .budget-big { font-size:26px; } .budget-chart { padding:20px 16px; } .budget-table { font-size:10px; } .budget-table th { font-size:9px; } .table-select { font-size:10px; } }
+  </style>
+</head>
+<body>
+  <svg class="icon-defs" aria-hidden="true"><defs>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 8 7-8 7m9-14v14"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-8 7 8 7M6 5v14"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-motion" viewBox="0 0 24 24"><path d="m3 12 4-7 5 14 5-14 4 7"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><path d="M7 5v14m0-9h6a4 4 0 0 0 4-4V5"/><circle cx="7" cy="3" r="2"/><circle cx="7" cy="21" r="2"/><circle cx="17" cy="3" r="2"/></symbol>
+  </defs></svg>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg></span>Parameter Golf<span class="brand-divider"></span><span class="brand-sub">Architecture explorer</span></div>
+      <div class="top-actions"><span class="source-badge"><span class="status-dot"></span>train_gpt_mlx.py / baseline</span><button class="quiet-button" id="motionToggle" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-motion"/></svg><span>Motion on</span></button></div>
+    </header>
+    <main>
+    <section class="hero">
+      <div><div class="eyebrow">Inside the MLX language model</div><h1>Small model.<br><span>Deep connections.</span></h1><p>Trace the journey from a token to a prediction. Explore the attention, residual streams, and skip connections that make every parameter count.</p></div>
+      <div class="hero-module" aria-hidden="true"><svg class="chip-graphic" viewBox="0 0 106 112"><defs><radialGradient id="chipGlow"><stop stop-color="#7de8c1" stop-opacity=".16"/><stop offset="1" stop-color="#7de8c1" stop-opacity="0"/></radialGradient></defs><circle cx="53" cy="56" r="57" fill="url(#chipGlow)"/><g class="orbit" fill="none" stroke="currentColor" stroke-opacity=".25"><circle cx="53" cy="56" r="49" stroke-dasharray="2 9"/><circle cx="53" cy="7" r="2" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-opacity=".65"><path d="m53 25 27 15v31L53 87 26 71V40Z"/><path d="m26 40 27 16 27-16M53 56v31"/><path d="m53 35 17 10v20L53 75 36 65V45Z" stroke-opacity=".35"/></g><circle cx="53" cy="56" r="3" fill="currentColor"/></svg><div class="module-copy"><strong>MLX / GPT</strong>CAUSAL TRANSFORMER<br><span>Apple Silicon native</span><br>DEPTH + WEIGHT SHARING</div></div>
+    </section>
+    <div class="stats" id="stats" aria-label="Baseline model configuration"></div>
+    <nav class="tabs" role="tablist" aria-label="Architecture views">
+      <button class="tab" id="tab-overview" role="tab" aria-selected="true" aria-controls="view-overview" data-view="overview"><span>01</span>Model overview</button>
+      <button class="tab" id="tab-block" role="tab" aria-selected="false" aria-controls="view-block" data-view="block" tabindex="-1"><span>02</span>Inside a block</button>
+      <button class="tab" id="tab-attention" role="tab" aria-selected="false" aria-controls="view-attention" data-view="attention" tabindex="-1"><span>03</span>Attention lab</button>
+      <button class="tab" id="tab-budget" role="tab" aria-selected="false" aria-controls="view-budget" data-view="budget" tabindex="-1"><span>04</span>Parameter budget</button>
+    </nav>
+
+    <section id="view-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="workspace">
+        <div class="panel">
+          <div class="panel-heading"><div><h2>Follow the forward pass</h2><p>A folded view of the sequential transformer stack</p></div><span class="run-status" id="runStatus"><span class="status-dot"></span>READY TO TRACE</span></div>
+          <div class="toolbar"><div class="toggle-group"><button class="toggle" id="skipToggle" aria-pressed="true">Skip paths</button><button class="toggle" id="residualToggle" aria-pressed="false">x₀ route</button></div><div class="legend"><span><i></i>Encoder</span><span class="decoder"><i></i>Decoder</span></div></div>
+          <div class="diagram-surface" id="diagramSurface"><svg id="topology" role="group" aria-label="Interactive model topology. Select a layer to inspect it."></svg></div>
+          <div class="memory-monitor" id="skipMemory" aria-label="Saved skip states"></div>
+          <div class="transport">
+            <div class="transport-main"><div class="transport-buttons"><button class="primary" id="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Run forward pass</span></button><button class="icon-button" id="previous" aria-label="Previous stage"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button><button class="icon-button" id="next" aria-label="Next stage"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button><button class="icon-button" id="restart" aria-label="Restart forward pass"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg></button></div><div class="transport-meta"><span id="stageCount"></span><label><select id="speed" aria-label="Animation speed"><option value="0.5">0.5× speed</option><option value="1" selected>1× speed</option><option value="2">2× speed</option></select></label></div></div>
+            <div class="scrubber-row"><span>INPUT</span><input type="range" id="scrubber" min="0" value="0" aria-label="Forward pass stage"><span>OUTPUT</span></div><p class="trace-caption" id="traceCaption" aria-live="polite"></p>
+          </div>
+        </div>
+        <aside class="panel inspector"><div class="panel-heading"><h2>Layer inspector</h2><span class="tag">CLICK TO EXPLORE</span></div><div class="inspector-body" id="inspector" aria-live="polite"></div></aside>
+      </div>
+      <div class="insight-grid" id="insights"></div>
+    </section>
+
+    <section id="view-block" role="tabpanel" aria-labelledby="tab-block" hidden>
+      <div class="view-intro"><div><h2>One block. Two transformations.</h2><p>Each block mixes in the initial state, gathers context with attention, then transforms features with a squared-ReLU MLP.</p></div><label>Inspect<select id="blockSelect" aria-label="Select transformer block"></select></label></div>
+      <div class="workspace"><div class="panel"><div class="panel-heading"><div><h2 id="blockTitle">Transformer cell</h2><p>Select an operation to see what changes</p></div><button class="quiet-button" id="blockPlay"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Animate block</span></button></div><div class="lab-content"><div class="block-steps" id="blockSteps"></div><p class="residual-note"><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg><span>The residual stream keeps the original signal and adds each branch’s contribution. The width returns to the model dimension after every branch.</span></p></div></div><aside class="panel inspector"><div class="panel-heading"><h2>Operation detail</h2><span class="tag mint" id="operationCount">01 / 06</span></div><div class="inspector-body" id="blockInspector" aria-live="polite"></div></aside></div>
+    </section>
+
+    <section id="view-attention" role="tabpanel" aria-labelledby="tab-attention" hidden>
+      <div class="view-intro"><div><h2>Context, one connection at a time.</h2><p>Select a query token and head. See which earlier tokens it can read, and how grouped-query attention shares keys and values.</p></div><span class="tag">ILLUSTRATIVE SCORES</span></div>
+      <div class="attention-layout"><div class="panel"><div class="panel-heading"><div><h2>Causal attention</h2><p>Rows are queries · columns are keys · future positions are masked</p></div><span class="tag mint" id="queryBadge"></span></div><div class="attention-controls"><div class="control-label"><span>QUERY POSITION</span><span>Example sequence, not tokenizer output</span></div><div class="tokens" id="attentionTokens"></div></div><div class="attention-viz"><div><h3 class="viz-title">Who can attend to whom?</h3><div class="heatmap" id="heatmap" role="group" aria-label="Causal attention matrix"></div><div class="heat-axis" id="heatAxis"></div><p class="viz-footnote">Brighter cells carry more weight. Striped cells represent positions in the future.</p></div><div><h3 class="viz-title" id="weightsTitle">Selected query’s attention</h3><div class="weight-list" id="attentionWeights"></div><label class="range-label" for="temperature"><span>Score temperature</span><output id="temperatureValue">1.0</output></label><input id="temperature" type="range" min="0.2" max="2" step="0.1" value="1"><p class="viz-footnote">Lower values concentrate the distribution; higher values spread it out. This control changes the example scores, not the model configuration.</p></div></div></div><aside class="panel inspector"><div class="panel-heading"><h2>Grouped-query heads</h2><span class="tag" id="headRatio"></span></div><div class="inspector-body"><div class="kicker">Choose a query head</div><div class="head-grid" id="heads"></div><svg class="head-routing" id="headRouting" role="img" aria-label="Query heads share key and value heads"></svg><p class="description" id="headDescription" aria-live="polite"></p><div class="detail-row"><span>Head dimension</span><strong id="headDim"></strong></div><div class="detail-row"><span>Q projection width</span><strong id="qWidth"></strong></div><div class="detail-row"><span>K / V projection width</span><strong id="kvWidth"></strong></div><div class="code" id="attentionCode"></div><p class="callout">Q and K are RMS-normalized, rotated with <strong>RoPE</strong>, and Q is scaled by a learned per-head gain before causal attention.</p><div class="source-line" id="attentionSource"></div></div></aside></div>
+      <div class="panel rope-panel"><div class="panel-heading"><div><h2>RoPE / position becomes rotation</h2><p>Move a token through the sequence and watch a pair of coordinates rotate</p></div><span class="tag">ROTARY POSITION EMBEDDING</span></div><div class="rope-layout"><svg class="rope-diagram" viewBox="0 0 176 176" role="img" aria-label="An illustrative coordinate pair rotated by token position"><circle cx="88" cy="88" r="64" fill="none" stroke="#304153"/><path d="M16 88h144M88 16v144" stroke="#263140"/><path d="M88 88h64" stroke="#7de8c14d" stroke-dasharray="3 4"/><g id="ropeVector" class="rope-vector"><path d="M88 88h64m-8-5 8 5-8 5" fill="none" stroke="#7de8c1" stroke-width="2"/><circle cx="152" cy="88" r="4" fill="#7de8c1"/></g><circle cx="88" cy="88" r="3" fill="#7de8c1"/><text x="156" y="103" fill="#73869c" font-size="10" font-family="monospace">x</text><text x="97" y="22" fill="#73869c" font-size="10" font-family="monospace">y</text></svg><div class="rope-copy"><h3>Direction carries position.</h3><p>RoPE rotates pairs of Q and K coordinates. Different coordinate pairs rotate at different frequencies. Attention’s dot products can then depend on the relative positions of tokens.</p><p class="viz-footnote">The dotted line is the original direction. The mint vector is the rotated pair. Length stays constant.</p></div><div class="rope-controls"><label class="range-label" for="ropePosition"><span>Token position</span><output id="ropePositionValue"></output></label><input id="ropePosition" type="range" min="0" max="63" value="3"><label class="select-row">Coordinate pair<select id="ropePair"></select></label><div class="code" id="ropeFormula" aria-live="polite"></div></div></div></div>
+    </section>
+
+    <section id="view-budget" role="tabpanel" aria-labelledby="tab-budget" hidden>
+      <div class="view-intro"><div><h2>Where do the parameters go?</h2><p>Adjust a hypothetical configuration. Watch depth, width, and MLP expansion change the model’s parameter footprint.</p></div><span class="tag">WHAT-IF CONFIGURATION</span></div>
+      <div class="budget-grid"><div class="panel"><div class="panel-heading"><h2>Architecture controls</h2></div><div class="budget-controls"><label class="range-label" for="budgetDepth"><span>Transformer blocks</span><output id="depthValue"></output></label><input id="budgetDepth" type="range" min="2" max="16" step="1"><label class="range-label" for="budgetWidth"><span>Model width</span><output id="widthValue"></output></label><input id="budgetWidth" type="range" min="128" max="1024" step="128"><label class="range-label" for="budgetMlp"><span>MLP expansion</span><output id="mlpValue"></output></label><input id="budgetMlp" type="range" min="1" max="6" step="1"><label class="select-row">Stored weight precision<select id="precision"><option value="32">FP32</option><option value="16">FP16</option><option value="8" selected>INT8</option><option value="6">INT6</option><option value="4">INT4</option></select></label><button class="quiet-button full-button" id="budgetReset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Restore baseline</button><p class="viz-footnote" id="budgetFixed"></p></div></div><div class="panel"><div class="budget-summary"><div><div class="kicker">Total parameters</div><div class="budget-big" id="budgetTotal"></div><p id="budgetDelta"></p></div><div><div class="kicker">Raw weight estimate</div><div class="budget-big" id="budgetBytes"></div><p id="budgetPrecisionNote"></p></div></div><div class="budget-chart"><div class="control-label"><span>PARAMETER ALLOCATION</span><span id="budgetSplit"></span></div><div class="stacked" id="budgetStack" role="group" aria-label="Select a parameter category"></div><table class="budget-table"><thead><tr><th>Component</th><th>Parameters</th><th>Share</th></tr></thead><tbody id="budgetTable"></tbody></table><div class="budget-note" id="budgetNote" aria-live="polite"></div><p class="viz-footnote">Weight estimates assume uniform storage and exclude scales, metadata, compression, and runtime activations. The exported challenge artifact uses its own storage scheme; this is not a prediction of its file size.</p></div></div></div>
+    </section>
+    </main>
+    <footer><span>PARAMETER GOLF / MODEL ANATOMY</span><span id="footerSource"></span><span>Interactive schematic · no model execution</span></footer>
+  </div>
+  <script>
+    "use strict";
+    const architecture = __ARCHITECTURE_JSON__;
+    const cfg = architecture.defaults, derived = architecture.derived, components = architecture.components;
+    const $ = id => document.getElementById(id);
+    const int = value => value.toLocaleString("en-US");
+    const compact = value => value >= 1e6 ? (value / 1e6).toFixed(2) + "M" : value >= 1e3 ? (value / 1e3).toFixed(1) + "K" : int(value);
+    const percent = value => (value * 100).toFixed(1) + "%";
+    const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const state = { view:"overview", step:0, playing:false, speed:1, progress:0, motion:!reducedMotion.matches, skips:true, residual:false, block:0, operation:0, blockPlaying:false, blockProgress:0, mlpFeature:1.2, query:3, head:0, temperature:1, budgetCategory:"mlp" };
+    const sequence = ["embedding", ...architecture.blocks.map(b => b.id), "output"];
+    let nodePositions = new Map(), edgeElements = new Map(), frameTime = 0, topologyWidth = 0, animationHandle = 0;
+    let mainDot, skipDot;
+    const tokens = ["The", "model", "reads", "the", "next", "token"];
+
+    function svgElement(tag, attrs = {}, parent) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg",tag);
+      Object.entries(attrs).forEach(([key,value]) => el.setAttribute(key,value));
+      if (parent) parent.appendChild(el);
+      return el;
+    }
+    function svgText(parent,x,y,text,cls,extra = {}) {
+      const el = svgElement("text",{x,y,class:cls,...extra},parent); el.textContent=text; return el;
+    }
+    function detailRow(label,value) { return `<div class="detail-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`; }
+    function sourceLine(key) { return `train_gpt_mlx.py · line ${architecture.source_lines[key]}`; }
+    function renderStats() {
+      $("stats").innerHTML = [
+        ["Trainable parameters",compact(derived.total_params),"total"],
+        ["Transformer depth",cfg.num_layers,`${derived.num_encoder_layers} enc / ${derived.num_decoder_layers} dec`],
+        ["Residual stream width",cfg.model_dim,"dimensions"],
+        ["Grouped-query attention",`${cfg.num_heads} : ${cfg.num_kv_heads}`,"Q / KV heads"]
+      ].map(([label,value,unit]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}<small>${unit}</small></div></div>`).join("");
+      $("insights").innerHTML = [
+        ["Shortcuts through depth",`The first ${derived.num_encoder_layers} blocks save their states. The next ${derived.num_skip_weights} restore them in reverse order with learned per-channel weights.`],
+        ["One matrix, two jobs",`A ${int(cfg.vocab_size)} × ${cfg.model_dim} embedding table turns token IDs into vectors, then becomes the output projection. No second vocabulary matrix is needed.`],
+        ["Most weights live in the MLP",`${percent(components.mlp_params_per_block / components.per_block_params)} of each block’s parameters belong to its ${cfg.model_dim} → ${derived.hidden_dim} → ${cfg.model_dim} feature transformation.`]
+      ].map(([title,body],i) => `<article class="insight"><div class="insight-number">0${i+1} / ARCHITECTURE NOTE</div><h3>${title}</h3><p>${body}</p></article>`).join("");
+      $("footerSource").textContent=`Source: train_gpt_mlx.py · ${int(cfg.train_seq_len)} context · ${int(cfg.vocab_size)} vocabulary`;
+    }
+
+    function topologyLayout(width) {
+      const positions = new Map(), narrow = width < 610;
+      if (narrow) {
+        const nodeWidth = Math.min(width-88,300), left = (width-nodeWidth)/2;
+        sequence.forEach((id,i) => positions.set(id,{x:left,y:48+i*85,w:nodeWidth,h:62}));
+        return {positions,height:sequence.length*85+64,narrow};
+      }
+      const left=50, nodeWidth=Math.min(220,(width-220)/2), right=width-50-nodeWidth;
+      positions.set("embedding",{x:left,y:50,w:nodeWidth,h:66});
+      positions.set("output",{x:right,y:50,w:nodeWidth,h:66});
+      const extra=derived.num_decoder_layers-derived.num_encoder_layers, start=150, gap=94;
+      architecture.blocks.forEach(block => {
+        const row = block.stage === "encoder" ? extra+block.stage_index : derived.num_decoder_layers-1-block.stage_index;
+        positions.set(block.id,{x:block.stage==="encoder"?left:right,y:start+row*gap,w:nodeWidth,h:62});
+      });
+      return {positions,height:start+(derived.num_decoder_layers-1)*gap+140,narrow};
+    }
+    function connectionPath(a,b,narrow) {
+      if (narrow) return `M${a.x+a.w/2},${a.y+a.h} L${b.x+b.w/2},${b.y}`;
+      if (a.x===b.x) return b.y>a.y ? `M${a.x+a.w/2},${a.y+a.h} L${b.x+b.w/2},${b.y}` : `M${a.x+a.w/2},${a.y} L${b.x+b.w/2},${b.y+b.h}`;
+      const y=Math.max(a.y+a.h,b.y+b.h)+42;
+      return `M${a.x+a.w/2},${a.y+a.h} C${a.x+a.w/2},${y+20} ${b.x+b.w/2},${y+20} ${b.x+b.w/2},${b.y+b.h}`;
+    }
+    function renderTopology() {
+      const width = Math.round($("diagramSurface").getBoundingClientRect().width);
+      if (!width) return;
+      topologyWidth=width;
+      const svg=$("topology"), layout=topologyLayout(width); nodePositions=layout.positions;
+      svg.replaceChildren(); svg.setAttribute("viewBox",`0 0 ${width} ${layout.height}`); svg.style.height=layout.height+"px";
+      const defs=svgElement("defs",{},svg);
+      const glow=svgElement("filter",{id:"dotGlow",x:"-200%",y:"-200%",width:"500%",height:"500%"},defs);
+      svgElement("feGaussianBlur",{stdDeviation:"3",result:"blur"},glow);
+      const merge=svgElement("feMerge",{},glow); svgElement("feMergeNode",{in:"blur"},merge); svgElement("feMergeNode",{in:"SourceGraphic"},merge);
+      const marker=svgElement("marker",{id:"arrowHead",viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:5,markerHeight:5,orient:"auto-start-reverse"},defs);
+      svgElement("path",{d:"M0 1L8 5L0 9",fill:"none",stroke:"#607b87","stroke-width":1.4},marker);
+      const edges=svgElement("g",{},svg); edgeElements=new Map();
+      sequence.slice(1).forEach((id,i) => {
+        const path=svgElement("path",{d:connectionPath(nodePositions.get(sequence[i]),nodePositions.get(id),layout.narrow),class:"edge","marker-end":"url(#arrowHead)"},edges);
+        edgeElements.set(id,path);
+      });
+      const skips=svgElement("g",{id:"skipPaths"},svg);
+      architecture.blocks.filter(b => b.skip_from).forEach(block => {
+        const a=nodePositions.get(`block_${block.skip_from.global_index}`),b=nodePositions.get(block.id);
+        let d;
+        if (layout.narrow) {
+          const lane=14+block.stage_index*6;
+          d=`M${a.x},${a.y+a.h/2} C${lane},${a.y+a.h/2} ${lane},${b.y+b.h/2} ${b.x},${b.y+b.h/2}`;
+        } else { d=`M${a.x+a.w},${a.y+a.h/2} L${b.x},${b.y+b.h/2}`; }
+        const path=svgElement("path",{d,class:"skip-edge","data-for":block.id,"data-from":`block_${block.skip_from.global_index}`},skips);
+        if (!layout.narrow) {
+          const middle=(a.x+a.w+b.x)/2;
+          svgText(skips,middle,a.y+a.h/2-9,`skip ${block.skip_from.global_index+1} → ${block.global_index+1}`,"bridge-label",{"text-anchor":"middle",opacity:.55});
+          svgElement("circle",{cx:b.x-14,cy:b.y+b.h/2,r:7,fill:"#171d30",stroke:"#b3a1ff66","stroke-width":1},skips);
+          svgText(skips,b.x-14,b.y+b.h/2+3,"+","bridge-label",{"text-anchor":"middle"});
+        }
+        path.dataset.kind="skip";
+      });
+      const embedding=nodePositions.get("embedding"),output=nodePositions.get("output");
+      const sharedPath=layout.narrow?`M${embedding.x+embedding.w},${embedding.y+embedding.h/2} L${width-14},${embedding.y+embedding.h/2} L${width-14},${output.y+output.h/2} L${output.x+output.w},${output.y+output.h/2}`:`M${embedding.x+embedding.w},${embedding.y+embedding.h/2} L${output.x},${output.y+output.h/2}`;
+      svgElement("path",{id:"sharedWeights",d:sharedPath,class:"weight-share"},svg);
+      if(!layout.narrow)svgText(svg,width/2,embedding.y+embedding.h/2-9,"SHARED WEIGHTS · W / Wᵀ","weight-label",{"text-anchor":"middle"});
+      svgElement("g",{id:"residualPaths"},svg);
+      if (!layout.narrow) {
+        svgText(svg,50,29,`INPUT / EMBED`,"diagram-label");
+        svgText(svg,width-50,29,`PREDICTION / OUTPUT`,"diagram-label",{"text-anchor":"end"});
+        if (derived.num_encoder_layers) {
+          const first=nodePositions.get("block_0");
+          svgText(svg,50,first.y-17,`ENCODER · ${derived.num_encoder_layers} BLOCKS ↓`,"diagram-label");
+        }
+        svgText(svg,width-50,layout.height-24,`DECODER · ${derived.num_decoder_layers} BLOCKS ↑`,"diagram-label",{"text-anchor":"end"});
+        svgText(svg,width/2,layout.height-23,"SEQUENTIAL PATH", "diagram-label",{"text-anchor":"middle"});
+      } else svgText(svg,width/2,25,"SEQUENTIAL DEPTH · SKIPS ON THE LEFT","diagram-label",{"text-anchor":"middle","letter-spacing":".5px"});
+      const nodes=svgElement("g",{},svg);
+      sequence.forEach((id,i) => {
+        const pos=nodePositions.get(id), block=architecture.blocks.find(b => b.id===id);
+        const name=id==="embedding"?"Token embedding":id==="output"?"Output projection":block.label;
+        const sub=id==="embedding"?`${cfg.vocab_size} × ${cfg.model_dim} · RMSNorm`:id==="output"?"Norm → tied head → softcap":`${block.stage} · ${compact(block.params)} params`;
+        const group=svgElement("g",{class:`diagram-node ${block?.stage||"io"}`,"data-id":id,role:"button",tabindex:0,"aria-label":`${name}. ${sub}. Inspect this stage.`,"aria-pressed":"false",transform:`translate(${pos.x},${pos.y})`},nodes);
+        svgElement("rect",{class:"node-body",width:pos.w,height:pos.h,rx:7},group);
+        svgElement("rect",{x:0,y:12,width:2,height:pos.h-24,rx:1,fill:block?.stage==="decoder"?"#b3a1ff":"#7de8c1",opacity:.75},group);
+        svgText(group,15,25,name,"node-name");
+        svgText(group,15,44,sub,"node-sub");
+        svgText(group,pos.w-15,25,block?String(block.global_index+1).padStart(2,"0"):id==="embedding"?"IN":"OUT","node-index",{"text-anchor":"end"});
+        group.addEventListener("click",()=>selectStage(i));
+        group.addEventListener("keydown",event=>{ if(event.key==="Enter"||event.key===" "){event.preventDefault();selectStage(i);} });
+      });
+      mainDot=svgElement("circle",{r:4,class:"flow-dot",visibility:"hidden"},svg);
+      skipDot=svgElement("circle",{r:3,class:"skip-dot",visibility:"hidden"},svg);
+      updateTopology();
+    }
+    function updateTopology() {
+      const selected=sequence[state.step];
+      const sharedWeights=$("sharedWeights");if(sharedWeights)sharedWeights.classList.toggle("active",selected==="embedding"||selected==="output");
+      $("topology").querySelectorAll(".diagram-node").forEach((node,i) => {
+        node.classList.toggle("selected",i===state.step); node.classList.toggle("visited",i<state.step); node.setAttribute("aria-pressed",String(i===state.step));
+      });
+      edgeElements.forEach((edge,id)=>{ const index=sequence.indexOf(id); edge.classList.toggle("traversed",index<=state.step); edge.classList.toggle("current",index===state.step+1&&state.playing); });
+      const skipPaths=$("skipPaths");
+      if(skipPaths){ skipPaths.style.display=state.skips?"":"none"; skipPaths.querySelectorAll(".skip-edge").forEach(path=>path.classList.toggle("highlight",state.playing?path.dataset.for===sequence[state.step+1]:path.dataset.for===selected||path.dataset.from===selected)); }
+      const residualPaths=$("residualPaths");
+      if(residualPaths){
+        residualPaths.replaceChildren();
+        if(state.residual){
+          const origin=nodePositions.get("embedding"), target=nodePositions.get(selected);
+          if(selected.startsWith("block_")&&origin&&target){
+            const right=target.x!==origin.x, lane=right?topologyWidth-18:18;
+            const d=`M${origin.x+(right?origin.w:0)},${origin.y+origin.h/2} L${lane},${origin.y+origin.h/2} L${lane},${target.y+target.h/2} L${target.x+(right?target.w:0)},${target.y+target.h/2}`;
+            svgElement("path",{d,class:"residual-edge"},residualPaths);
+            svgText(residualPaths,lane+(right?-5:5),(origin.y+target.y)/2+origin.h/2,"x₀","bridge-label",{fill:"#7ab8fa","text-anchor":right?"end":"start"});
+          }
+        }
+      }
+    }
+    function renderInspector() {
+      const id=sequence[state.step], block=architecture.blocks.find(b=>b.id===id);
+      let kicker,title,description,rows,code,note,source,extra="";
+      if(id==="embedding"){
+        kicker="01 / Token representation"; title="From IDs to vectors.";
+        description=`Every token indexes a learned row in the embedding table. RMS normalization produces the initial residual state x₀, which remains available to every block.`;
+        rows=detailRow("Input shape","B × T, token IDs")+detailRow("Output shape",`B × T × ${cfg.model_dim}`)+detailRow("Unique parameters",int(components.embedding_params));
+        code="x = rms_norm(tok_emb(input_ids))\nx₀ = x";
+        note="<strong>Weight sharing.</strong> This same table is reused at the output. It is counted once in the model’s parameter total."; source="gpt";
+      }else if(id==="output"){
+        kicker="Final / Next-token scores"; title="Back to vocabulary.";
+        description=`The final residual stream is RMS-normalized and projected through the transposed embedding table. A smooth tanh softcap bounds each vocabulary logit.`;
+        rows=detailRow("Input shape",`B × T × ${cfg.model_dim}`)+detailRow("Logit shape",`B × T × ${cfg.vocab_size}`)+detailRow("Additional head weights","0 · tied embedding")+detailRow("Logit softcap",`±${cfg.logit_softcap}`);
+        code=`h = final_norm(x)\nlogits = h @ tok_emb.weight.T\nlogits = ${cfg.logit_softcap} × tanh(logits / ${cfg.logit_softcap})`;
+        note="<strong>Training target.</strong> Cross-entropy compares these scores with the next token. The diagram shows a schematic pass, not live model predictions."; source="gpt";
+      }else{
+        kicker=`${block.stage} / Layer ${block.global_index+1} of ${cfg.num_layers}`; title=block.label+". "+(block.stage==="encoder"?"Save context.":"Refine context.");
+        description=block.stage==="encoder"?"Attention gathers earlier context. The MLP transforms each token’s features. The block’s resulting state is pushed onto the skip stack for a later decoder block.":block.skip_from?`${block.skip_from.label}’s saved state is added before this block, scaled by a learned vector. The block then applies the same attention and MLP transformations.`:"The skip stack is empty at this final decoder block. It still applies attention and an MLP, using its own learned residual controls.";
+        rows=detailRow("Residual shape",`B × T × ${cfg.model_dim}`)+detailRow("Parameters",int(block.params))+detailRow("Skip connection",block.skip_from?`${block.skip_from.label} → ${block.label}`:block.stage==="encoder"?"Save output state":"No skip remaining");
+        code=block.skip_from?`x = x + skip_weights[${block.stage_index}] × skips.pop()\nx = blocks[${block.global_index}](x, x₀)`:`x = blocks[${block.global_index}](x, x₀)`+(block.stage==="encoder"?"\nskips.append(x)":"");
+        note="<strong>Causal throughout.</strong> “Encoder” and “decoder” describe the depth split. Every attention block only reads current and earlier token positions."; source="block";
+        const c=components;
+        extra=`<div class="mini-bar"><span style="flex:${c.attention_params_per_block}"></span><span style="flex:${c.mlp_params_per_block}"></span><span style="flex:${c.control_params_per_block}"></span></div><div class="mini-legend"><div><span>Attention</span><span>${percent(c.attention_params_per_block/c.per_block_params)}</span></div><div><span>MLP</span><span>${percent(c.mlp_params_per_block/c.per_block_params)}</span></div><div><span>Residual controls + Q gain</span><span>${int(c.control_params_per_block)}</span></div></div><button class="primary full-button" id="inspectBlock">Explore this block ${icon("arrow")}</button>`;
+      }
+      $("inspector").innerHTML=`<div class="kicker">${kicker}</div><h3>${title}</h3><p class="description">${description}</p>${rows}<div class="code">${escapeHtml(code)}</div>${extra}<p class="callout">${note}</p><div class="source-line">${sourceLine(source)}<br>B = batch · T = sequence length</div>`;
+      if(block) $("inspectBlock").addEventListener("click",()=>{state.block=block.global_index;$("blockSelect").value=state.block;renderBlock();switchView("block");$("tab-block").focus();});
+    }
+    function updateTransport() {
+      $("play").innerHTML=icon(state.playing?"pause":"play")+`<span>${state.playing?"Pause trace":state.step===sequence.length-1?"Replay forward pass":"Run forward pass"}</span>`;
+      $("runStatus").innerHTML=`<span class="status-dot"></span>${state.playing?"TRACING SIGNAL":state.step===sequence.length-1?"PASS COMPLETE":"READY TO TRACE"}`;
+      $("stageCount").textContent=`${String(state.step+1).padStart(2,"0")} / ${String(sequence.length).padStart(2,"0")}`;
+      $("scrubber").value=state.step;
+      $("scrubber").setAttribute("aria-valuetext",`${state.step+1} of ${sequence.length}: ${stageName(state.step)}`);
+      $("previous").disabled=state.step===0; $("next").disabled=state.step===sequence.length-1;
+      $("traceCaption").textContent=`${stageName(state.step)} · ${state.step===0?"Look up token vectors and preserve the initial state.":state.step===sequence.length-1?"Normalize, reuse the embedding table, and softcap logits.":architecture.blocks[state.step-1].stage==="encoder"?"Transform the signal and save this block’s output.":architecture.blocks[state.step-1].skip_from?"Restore a saved state, then transform the signal.":"Apply the final block after the saved states are consumed."}`;
+      const produced=Math.min(state.step,derived.num_encoder_layers),consumed=Math.min(Math.max(0,state.step-derived.num_encoder_layers),derived.num_skip_weights),remaining=produced-consumed;
+      $("skipMemory").innerHTML=`<span class="memory-label">SAVED SKIP STATES</span>`+Array.from({length:derived.num_encoder_layers},(_,index)=>{
+        const restored=index>=derived.num_encoder_layers-consumed,saved=index<produced&&!restored;
+        return `<span class="memory-chip ${saved?"saved":restored?"restored":""}" aria-label="Block ${index+1}: ${saved?"state saved":restored?"state restored into decoder":"not reached yet"}">B${index+1}</span>`;
+      }).join("")+`<span class="memory-count">${remaining} saved · last in, first out</span>`;
+    }
+    function stageName(step) { return step===0?"Token embedding":step===sequence.length-1?"Output projection":architecture.blocks[step-1].label; }
+    function selectStage(step,keepPlaying=false) {
+      state.step=Math.max(0,Math.min(sequence.length-1,step));state.progress=0;
+      if(!keepPlaying) state.playing=false;
+      if(mainDot) mainDot.setAttribute("visibility","hidden"); if(skipDot)skipDot.setAttribute("visibility","hidden");
+      updateTopology();renderInspector();updateTransport();
+    }
+    function switchView(view) {
+      state.view=view;state.playing=false;state.blockPlaying=false;state.progress=0;
+      document.querySelectorAll(".tab").forEach(tab=>{const active=tab.dataset.view===view;tab.setAttribute("aria-selected",String(active));tab.tabIndex=active?0:-1;});
+      ["overview","block","attention","budget"].forEach(name=>$("view-"+name).hidden=name!==view);
+      $("blockPlay").innerHTML=icon("play")+"<span>Animate block</span>";
+      if(mainDot)mainDot.setAttribute("visibility","hidden");if(skipDot)skipDot.setAttribute("visibility","hidden");
+      updateTransport(); if(view==="overview"){renderTopology();}if(view==="attention")renderAttention();
+    }
+
+    function blockOperations() {
+      const d=cfg.model_dim,h=derived.hidden_dim;
+      return [
+        {name:"Mix the residual stream",formula:"a ⊙ x + b ⊙ x₀",shape:`${d} → ${d}`,title:"Keep a path to the beginning.",description:"Two learned vectors mix the current signal with the initial normalized embedding. Each feature channel can choose its own balance.",code:"mix = resid_mix\nx = mix[0] × x + mix[1] × x₀",note:"At initialization, a = 1 and b = 0. The current stream passes through unchanged.",source:"block"},
+        {name:"Normalize for attention",formula:"RMSNorm(x)",shape:`${d} → ${d}`,title:"Steady the signal.",description:"RMSNorm rescales each token’s vector by its root mean square. This implementation has no learned normalization weight.",code:"x_norm = x / sqrt(mean(x²) + ε)",note:"Normalization changes feature magnitudes while preserving the residual stream on the parallel path.",source:"block"},
+        {name:"Gather context with GQA",formula:"Q, K, V → RoPE → causal attention",shape:`${d} → ${d}`,title:"Read the available context.",description:`${cfg.num_heads} query heads share ${cfg.num_kv_heads} key/value heads. Q and K are normalized and rotated, then causal attention mixes the V vectors. An output projection returns to the model width.`,code:"q, k, v = c_q(x), c_k(x), c_v(x)\nq, k = RoPE(RMSNorm(q)), RoPE(RMSNorm(k))\nq = q × q_gain\ny = SDPA(q, k, v, mask=\"causal\")",note:"The attention output projection starts at zero, so this branch initially contributes no update.",source:"attention"},
+        {name:"Add the attention update",formula:"x + attn_scale ⊙ attn_out",shape:`${d} → ${d}`,title:"Add context to the stream.",description:"A learned per-channel scale controls the attention update. Adding it to the existing stream retains a direct residual path.",code:"x = x + attn_scale × attn_out",note:"attn_scale starts at one. Each channel’s scale can adapt during training.",source:"block"},
+        {name:"Expand, activate, project",formula:`RMSNorm → ${d} → ${h} → ReLU² → ${d}`,shape:`${d} → ${h} → ${d}`,title:"Transform each token’s features.",description:`The MLP normalizes the updated stream, expands it to ${h} dimensions, applies squared ReLU, then projects back to ${d}. Unlike attention, this transformation operates independently at each token position.`,code:"z = fc(RMSNorm(x))\nz = max(z, 0)²\nmlp_out = proj(z)",note:`The MLP owns ${int(components.mlp_params_per_block)} parameters per block. Its output projection also starts at zero.`,source:"mlp"},
+        {name:"Add the MLP update",formula:"x + mlp_scale ⊙ mlp_out",shape:`${d} → ${d}`,title:"Pass a richer state onward.",description:"A second learned per-channel scale controls the MLP contribution. The completed residual stream moves to the next block, or is saved if this is an encoder block.",code:"x = x + mlp_scale × mlp_out\nreturn x",note:"All blocks preserve the same external tensor shape, so skip states can be added directly.",source:"block"}
+      ];
+    }
+    function renderBlock() {
+      const focusedOperation=document.activeElement?.dataset.operation;
+      const block=architecture.blocks[state.block], ops=blockOperations();
+      $("blockTitle").textContent=`${block.label} / ${block.stage} cell`;
+      $("blockSteps").innerHTML=ops.map((op,i)=>`<button class="block-step" data-operation="${i}" aria-pressed="${i===state.operation}"><span class="step-num">0${i+1}</span><span class="step-copy"><strong>${op.name}</strong><small>${op.formula}</small></span><span class="step-shape">${op.shape}</span></button>`).join("");
+      $("blockSteps").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{state.blockPlaying=false;state.operation=Number(button.dataset.operation);state.blockProgress=0;renderBlock();$("blockPlay").innerHTML=icon("play")+"<span>Animate block</span>";}));
+      const op=ops[state.operation];
+      $("operationCount").textContent=`0${state.operation+1} / 06`;
+      $("blockInspector").innerHTML=`<div class="kicker">Operation ${state.operation+1}</div><h3>${op.title}</h3><p class="description">${op.description}</p><div class="lab-demo" aria-label="Illustrative feature magnitudes; not measured model activations" id="activationDemo"></div>${detailRow("Feature dimensions",op.shape)}${detailRow("Block tensor",`B × T × ${cfg.model_dim}`)}<div class="code">${escapeHtml(op.code)}</div><p class="callout">${op.note}</p><div class="source-line">${sourceLine(op.source)}<br>Bars illustrate a transformation, not measured activations.</div>${state.operation===2?`<button class="primary full-button" id="openAttention">Explore attention ${icon("arrow")}</button>`:""}`;
+      const count=state.operation===4?28:18;
+      for(let i=0;i<count;i++){const bar=document.createElement("span");bar.className="activation-bar";const base=Math.sin(i*1.71+state.operation*.8);bar.style.height=(state.operation===4?Math.max(3,Math.max(0,base)**2*80):12+Math.abs(base)*70)+"px";bar.style.opacity=String(.3+Math.abs(base)*.7);if(state.operation===2)bar.style.background="var(--violet)";$("activationDemo").appendChild(bar);}
+      if(state.operation===4){
+        const scalar=document.createElement("div");scalar.innerHTML=`<label class="range-label" for="mlpInput"><span>Try a feature value z</span><output id="mlpInputValue">${state.mlpFeature.toFixed(1)}</output></label><input id="mlpInput" type="range" min="-2" max="2" step="0.1" value="${state.mlpFeature}"><div class="detail-row"><span>ReLU²(z) = max(0, z)²</span><output id="mlpOutput" for="mlpInput" aria-live="polite">${(Math.max(0,state.mlpFeature)**2).toFixed(2)}</output></div>`;
+        $("activationDemo").after(scalar);$("mlpInput").addEventListener("input",event=>{state.mlpFeature=Number(event.target.value);$("mlpInputValue").textContent=state.mlpFeature.toFixed(1);$("mlpOutput").textContent=(Math.max(0,state.mlpFeature)**2).toFixed(2);});
+      }
+      if($("openAttention"))$("openAttention").addEventListener("click",()=>{switchView("attention");$("tab-attention").focus();});
+      if(focusedOperation!==undefined)$("blockSteps").querySelector(`[data-operation="${focusedOperation}"]`)?.focus({preventScroll:true});
+    }
+
+    function attentionWeights(query,head) {
+      const logits=tokens.map((_,key)=>key<=query?((Math.sin((query+1)*(key+2)*.83+head*.79)+1)*1.7+(key===query?.8:0))/state.temperature:-Infinity);
+      const max=Math.max(...logits), exp=logits.map(value=>Math.exp(value-max)), total=exp.reduce((a,b)=>a+b,0);
+      return exp.map(value=>value/total);
+    }
+    function renderAttention() {
+      const focused=document.activeElement,focusQuery=focused?.dataset.query,focusHead=focused?.dataset.head,focusCell=focused?.dataset.cell;
+      $("queryBadge").textContent=`QUERY ${state.query+1} / ${tokens[state.query]}`;
+      $("attentionTokens").innerHTML=tokens.map((token,i)=>`<button class="token" data-query="${i}" aria-pressed="${i===state.query}">${token}<span style="opacity:.45;margin-left:8px">${i+1}</span></button>`).join("");
+      $("attentionTokens").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{state.query=Number(button.dataset.query);renderAttention();}));
+      const heatmap=$("heatmap");heatmap.replaceChildren();heatmap.style.gridTemplateColumns=`repeat(${tokens.length},1fr)`;
+      tokens.forEach((query,row)=>{
+        const weights=attentionWeights(row,state.head);
+        tokens.forEach((key,col)=>{
+          const cell=document.createElement("button");const masked=col>row;
+          cell.className=`heat-cell ${masked?"masked":""} ${row===state.query?"selected-row":""}`;
+          cell.dataset.cell=`${row}-${col}`;
+          cell.textContent=masked?"×":Math.round(weights[col]*100)+"";
+          if(!masked)cell.style.background=`color-mix(in srgb, #7de8c1 ${12+weights[col]*75}%, #111a25)`;
+          if(!masked&&weights[col]>.35)cell.style.color="#062b1b";
+          cell.setAttribute("aria-label",`Query ${row+1} (${query}), key ${col+1} (${key}): ${masked?"future position, masked":percent(weights[col])+" illustrative weight"}. Select query ${row+1}.`);
+          cell.addEventListener("click",()=>{state.query=row;renderAttention();}); heatmap.appendChild(cell);
+        });
+      });
+      $("heatAxis").innerHTML=tokens.map((_,i)=>`<span>KEY ${i+1}</span>`).join("");
+      const weights=attentionWeights(state.query,state.head);
+      $("weightsTitle").textContent=`“${tokens[state.query]}” reads these positions`;
+      $("attentionWeights").innerHTML=tokens.map((token,i)=>`<div class="weight-item ${i>state.query?"blocked":""}"><span>${i+1} · ${token}</span><div class="weight-track"><div class="weight-fill" style="width:${weights[i]*100}%"></div></div><span>${i>state.query?"—":Math.round(weights[i]*100)+"%"}</span></div>`).join("");
+      $("temperatureValue").textContent=state.temperature.toFixed(1);
+      $("heads").innerHTML=Array.from({length:cfg.num_heads},(_,i)=>`<button class="head" data-head="${i}" aria-pressed="${i===state.head}">Q${i+1}</button>`).join("");
+      $("heads").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{state.head=Number(button.dataset.head);renderAttention();}));
+      renderHeadRouting();
+      const group=Math.floor(state.head/(cfg.num_heads/cfg.num_kv_heads));
+      $("headDescription").textContent=`Query head ${state.head+1} reads key/value head ${group+1}. Each KV head is shared by ${cfg.num_heads/cfg.num_kv_heads} query heads, reducing K/V projection parameters compared with separate KV heads for every query.`;
+      if(focusQuery!==undefined)$("attentionTokens").querySelector(`[data-query="${focusQuery}"]`)?.focus({preventScroll:true});
+      if(focusHead!==undefined)$("heads").querySelector(`[data-head="${focusHead}"]`)?.focus({preventScroll:true});
+      if(focusCell!==undefined)$("heatmap").querySelector(`[data-cell="${focusCell}"]`)?.focus({preventScroll:true});
+    }
+    function renderHeadRouting() {
+      const svg=$("headRouting"),w=280;svg.replaceChildren();svg.setAttribute("viewBox",`0 0 ${w} 112`);
+      const qSpace=w/cfg.num_heads,kvSpace=w/cfg.num_kv_heads,group=Math.floor(state.head/(cfg.num_heads/cfg.num_kv_heads));
+      for(let i=0;i<cfg.num_heads;i++){
+        const target=Math.floor(i/(cfg.num_heads/cfg.num_kv_heads)),x=(i+.5)*qSpace,tx=(target+.5)*kvSpace;
+        svgElement("path",{d:`M${x},22 C${x},50 ${tx},50 ${tx},79`,fill:"none",stroke:i===state.head?"#b3a1ff":"#304153","stroke-width":i===state.head?2:1},svg);
+        svgElement("circle",{cx:x,cy:16,r:9,fill:i===state.head?"#b3a1ff":"#202d3c"},svg);
+        svgText(svg,x,19,String(i+1),"node-sub",{"text-anchor":"middle",style:`fill:${i===state.head?"#0e1320":"#99a9bd"};font-size:8px`});
+      }
+      for(let i=0;i<cfg.num_kv_heads;i++){
+        const x=(i+.5)*kvSpace;
+        svgElement("rect",{x:x-24,y:79,width:48,height:25,rx:4,fill:i===group?"#292440":"#17222e",stroke:i===group?"#b3a1ff":"#304153"},svg);
+        svgText(svg,x,95,"KV"+(i+1),"bridge-label",{"text-anchor":"middle"});
+      }
+    }
+    function initAttention() {
+      $("headRatio").textContent=`${cfg.num_heads} Q : ${cfg.num_kv_heads} KV`;
+      $("headDim").textContent=derived.head_dim;
+      $("qWidth").textContent=cfg.model_dim;
+      $("kvWidth").textContent=derived.kv_dim;
+      $("attentionCode").textContent=`head_dim = ${cfg.model_dim} / ${cfg.num_heads} = ${derived.head_dim}\nkv_width = ${cfg.num_kv_heads} × ${derived.head_dim} = ${derived.kv_dim}\nscale = 1 / √${derived.head_dim}`;
+      $("attentionSource").textContent=sourceLine("attention");
+      $("ropePair").innerHTML=Array.from({length:derived.head_dim/2},(_,pair)=>`<option value="${pair}">Pair ${pair+1} / ${derived.head_dim/2}</option>`).join("");
+      $("ropePair").value=Math.floor(derived.head_dim/8);$("ropePosition").max=Math.min(63,cfg.train_seq_len-1);
+      renderRoPE();
+      renderAttention();
+    }
+    function renderRoPE() {
+      const position=Number($("ropePosition").value),pair=Number($("ropePair").value),frequency=cfg.rope_base**(-2*pair/derived.head_dim),angle=position*frequency;
+      $("ropePositionValue").textContent=position;$("ropeVector").style.transform=`rotate(${-angle*180/Math.PI}deg)`;
+      $("ropeFormula").textContent=`θ = position / ${cfg.rope_base}^(2 × pair / ${derived.head_dim})\nθ = ${angle.toFixed(3)} rad · ${(angle*180/Math.PI).toFixed(1)}°`;
+    }
+
+    function budgetConfig() { return {depth:Number($("budgetDepth").value),width:Number($("budgetWidth").value),mlp:Number($("budgetMlp").value),bits:Number($("precision").value)}; }
+    function budgetValues(config) {
+      const {depth:n,width:d,mlp:m}=config,kv=d*cfg.num_kv_heads/cfg.num_heads;
+      const attn=n*(2*d*d+2*d*kv),mlp=n*2*d*d*m,embed=cfg.vocab_size*d,controls=n*(4*d+cfg.num_heads)+Math.floor(n/2)*d;
+      return {attention:attn,mlp,embedding:embed,controls,total:attn+mlp+embed+controls};
+    }
+    const categories=[{id:"mlp",name:"MLP projections",color:"#b3a1ff"},{id:"attention",name:"Attention projections",color:"#7de8c1"},{id:"embedding",name:"Shared embedding / head",color:"#7ab8fa"},{id:"controls",name:"Residual controls + skips",color:"#f2cd83"}];
+    function renderBudget() {
+      const focused=document.activeElement,focusCategory=focused?.dataset.category,focusOrigin=focused?.closest(".stacked")?"budgetStack":"budgetTable";
+      const config=budgetConfig(),values=budgetValues(config),delta=values.total/derived.total_params-1;
+      $("depthValue").textContent=config.depth;$("widthValue").textContent=config.width;$("mlpValue").textContent=config.mlp+"×";
+      $("budgetTotal").textContent=compact(values.total);
+      $("budgetDelta").textContent=Math.abs(delta)<.000001?"Matches the source baseline":`${delta>0?"+":""}${(delta*100).toFixed(1)}% parameters vs. baseline`;
+      $("budgetBytes").textContent=(values.total*config.bits/8/1e6).toFixed(2)+" MB";
+      $("budgetPrecisionNote").textContent=`${config.bits} bits / weight · decimal megabytes`;
+      $("budgetSplit").textContent=`${Math.floor(config.depth/2)} encoder / ${Math.ceil(config.depth/2)} decoder`;
+      $("budgetStack").innerHTML=categories.map(cat=>`<button data-category="${cat.id}" style="background:${cat.color};flex:${values[cat.id]}" aria-label="${cat.name}: ${int(values[cat.id])} parameters, ${percent(values[cat.id]/values.total)}. Inspect category." aria-pressed="${state.budgetCategory===cat.id}"></button>`).join("");
+      $("budgetTable").innerHTML=categories.map(cat=>`<tr><td><button class="table-select" data-category="${cat.id}"><i class="swatch" style="background:${cat.color}"></i>${cat.name}</button></td><td>${int(values[cat.id])}</td><td>${percent(values[cat.id]/values.total)}</td></tr>`).join("");
+      [$("budgetStack"),$("budgetTable")].forEach(root=>root.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{state.budgetCategory=button.dataset.category;renderBudget();})));
+      const notes={
+        mlp:`<strong>MLP projections · ${percent(values.mlp/values.total)} of all parameters.</strong> Each block contains two matrices of size ${config.width} × ${config.width*config.mlp}. MLP parameters scale linearly with expansion and quadratically with model width.`,
+        attention:`<strong>Attention projections · ${percent(values.attention/values.total)} of all parameters.</strong> Q and output projections use the full width. K and V each use ${config.width*cfg.num_kv_heads/cfg.num_heads} features, thanks to ${cfg.num_heads}:${cfg.num_kv_heads} grouped-query sharing.`,
+        embedding:`<strong>Shared embedding / head · counted once.</strong> A ${cfg.vocab_size} × ${config.width} table contributes ${int(values.embedding)} parameters. Reusing it as the output head avoids a second table of equal size.`,
+        controls:`<strong>Small tensors, structural effects.</strong> Per-block controls include two residual mixing vectors, attention and MLP scale vectors, and ${cfg.num_heads} query gains. ${Math.floor(config.depth/2)} learned skip vectors add ${int(Math.floor(config.depth/2)*config.width)} more parameters. RMSNorm and RoPE add no trainable parameters here.`
+      };
+      $("budgetNote").innerHTML=notes[state.budgetCategory];
+      if(focusCategory!==undefined)$(focusOrigin).querySelector(`[data-category="${focusCategory}"]`)?.focus({preventScroll:true});
+    }
+    function resetBudget() {
+      [["budgetDepth",cfg.num_layers],["budgetWidth",cfg.model_dim],["budgetMlp",cfg.mlp_mult]].forEach(([id,value])=>{
+        const input=$(id);input.min=Math.min(Number(input.min),value);input.max=Math.max(Number(input.max),value);if(id==="budgetWidth"&&value%128!==0)input.step=String(cfg.num_heads*2);input.value=value;
+      });
+      $("precision").value="8";state.budgetCategory="mlp";renderBudget();
+    }
+    function setMotion(enabled) {
+      state.motion=enabled;document.body.classList.toggle("no-motion",!enabled);
+      $("motionToggle").setAttribute("aria-pressed",String(enabled));$("motionToggle").querySelector("span").textContent=enabled?"Motion on":"Motion off";
+      if(!enabled){if(mainDot)mainDot.setAttribute("visibility","hidden");if(skipDot)skipDot.setAttribute("visibility","hidden");}
+    }
+    function moveDot(dot,path,progress) {
+      if(!dot||!path||!state.motion){if(dot)dot.setAttribute("visibility","hidden");return;}
+      const point=path.getPointAtLength(path.getTotalLength()*Math.min(1,Math.max(0,progress)));
+      dot.setAttribute("cx",point.x);dot.setAttribute("cy",point.y);dot.setAttribute("visibility","visible");
+    }
+    function startAnimation() {
+      if(!animationHandle&&(state.playing||state.blockPlaying)&&!document.hidden){frameTime=0;animationHandle=requestAnimationFrame(animationFrame);}
+    }
+    function animationFrame(now) {
+      animationHandle=0;
+      const elapsed=frameTime?Math.min(now-frameTime,100):0;frameTime=now;
+      if(state.playing&&state.view==="overview"){
+        state.progress+=elapsed/(1500/state.speed);
+        const nextId=sequence[state.step+1];
+        if(nextId){
+          moveDot(mainDot,edgeElements.get(nextId),Math.max(0,(state.progress-.2)/.8));
+          const skipPath=$("topology").querySelector(`.skip-edge[data-for="${nextId}"]`);
+          if(state.skips&&skipPath)moveDot(skipDot,skipPath,Math.max(0,(state.progress-.35)/.65));else if(skipDot)skipDot.setAttribute("visibility","hidden");
+        }
+        if(state.progress>=1){const next=state.step+1;if(next>=sequence.length-1)state.playing=false;selectStage(Math.min(next,sequence.length-1),state.playing);}
+      }
+      if(state.blockPlaying&&state.view==="block"){
+        state.blockProgress+=elapsed/1600;
+        if(state.motion)$("activationDemo").querySelectorAll(".activation-bar").forEach((bar,i)=>{bar.style.transform=`scaleY(${.8+.2*Math.sin(state.blockProgress*5+i*.4)})`;});
+        if(state.blockProgress>=1){state.blockProgress=0;if(state.operation===5){state.blockPlaying=false;$("blockPlay").innerHTML=icon("play")+"<span>Replay block</span>";}else{state.operation++;renderBlock();}}
+      }
+      if((state.playing||state.blockPlaying)&&!document.hidden)animationHandle=requestAnimationFrame(animationFrame);
+    }
+    document.querySelectorAll(".tab").forEach(tab=>{
+      tab.addEventListener("click",()=>switchView(tab.dataset.view));
+      tab.addEventListener("keydown",event=>{const tabs=Array.from(document.querySelectorAll(".tab"));let index=tabs.indexOf(tab);if(event.key==="ArrowRight")index=(index+1)%tabs.length;else if(event.key==="ArrowLeft")index=(index-1+tabs.length)%tabs.length;else if(event.key==="Home")index=0;else if(event.key==="End")index=tabs.length-1;else return;event.preventDefault();switchView(tabs[index].dataset.view);tabs[index].focus();});
+    });
+    $("play").addEventListener("click",()=>{if(state.step===sequence.length-1)selectStage(0);state.playing=!state.playing;state.progress=0;if(!state.playing){mainDot?.setAttribute("visibility","hidden");skipDot?.setAttribute("visibility","hidden");}updateTopology();updateTransport();startAnimation();});
+    $("previous").addEventListener("click",()=>selectStage(state.step-1));$("next").addEventListener("click",()=>selectStage(state.step+1));$("restart").addEventListener("click",()=>selectStage(0));
+    $("scrubber").max=sequence.length-1;$("scrubber").addEventListener("input",event=>selectStage(Number(event.target.value)));
+    $("speed").addEventListener("change",event=>state.speed=Number(event.target.value));
+    $("skipToggle").addEventListener("click",event=>{state.skips=!state.skips;event.currentTarget.setAttribute("aria-pressed",String(state.skips));if(!state.skips&&skipDot)skipDot.setAttribute("visibility","hidden");updateTopology();});
+    $("residualToggle").addEventListener("click",event=>{state.residual=!state.residual;event.currentTarget.setAttribute("aria-pressed",String(state.residual));if(state.residual&&(state.step===0||state.step===sequence.length-1))selectStage(1);updateTopology();});
+    $("motionToggle").addEventListener("click",()=>setMotion(!state.motion));
+    reducedMotion.addEventListener("change",event=>setMotion(!event.matches));
+    $("blockSelect").innerHTML=architecture.blocks.map(block=>`<option value="${block.global_index}">${block.label} · ${block.stage}</option>`).join("");
+    $("blockSelect").addEventListener("change",event=>{state.block=Number(event.target.value);renderBlock();});
+    $("blockPlay").addEventListener("click",()=>{if(state.operation===5)state.operation=0;state.blockPlaying=!state.blockPlaying;state.blockProgress=0;renderBlock();$("blockPlay").innerHTML=icon(state.blockPlaying?"pause":"play")+`<span>${state.blockPlaying?"Pause block":"Animate block"}</span>`;startAnimation();});
+    $("temperature").addEventListener("input",event=>{state.temperature=Number(event.target.value);renderAttention();});
+    $("ropePosition").addEventListener("input",renderRoPE);$("ropePair").addEventListener("change",renderRoPE);
+    ["budgetDepth","budgetWidth","budgetMlp"].forEach(id=>$(id).addEventListener("input",renderBudget));$("precision").addEventListener("change",renderBudget);$("budgetReset").addEventListener("click",resetBudget);
+    $("budgetFixed").textContent=`Vocabulary stays at ${int(cfg.vocab_size)}. Query / KV heads stay at ${cfg.num_heads} / ${cfg.num_kv_heads}. Embedding and output weights remain tied. Controls affect this estimate only.`;
+    const widthInput=$("budgetWidth");const widthQuantum=cfg.num_heads*2;widthInput.min=Math.ceil(128/widthQuantum)*widthQuantum;widthInput.max=Math.floor(1024/widthQuantum)*widthQuantum;if(128%widthQuantum!==0)widthInput.step=widthQuantum;
+    renderStats();setMotion(state.motion);renderTopology();renderInspector();updateTransport();renderBlock();initAttention();resetBudget();
+    new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width&&width!==topologyWidth&&state.view==="overview")renderTopology();}).observe($("diagramSurface"));
+    document.addEventListener("visibilitychange",()=>{frameTime=0;if(document.hidden&&animationHandle){cancelAnimationFrame(animationHandle);animationHandle=0;}else startAnimation();});
+  </script>
+</body>
+</html>

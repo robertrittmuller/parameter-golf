@@ -104,7 +104,9 @@ If you want a visual map of the baseline MLX model, generate the standalone HTML
 python3 tools/generate_train_gpt_mlx_viz.py
 ```
 
-This writes `artifacts/train_gpt_mlx_architecture.html`, a self-contained interactive diagram of the `train_gpt_mlx.py` model topology, block internals, skip connections, and parameter breakdown.
+This writes `artifacts/train_gpt_mlx_architecture.html`, a self-contained architecture explorer for `train_gpt_mlx.py`. Open it in a browser to animate the forward pass, inspect layers and reversed skip connections, step through a transformer block, explore causal grouped-query attention, and adjust a hypothetical parameter budget. It works offline and includes reduced-motion support; attention scores and activation bars are illustrative rather than measured model outputs.
+
+The MLX interface template lives in `tools/templates/train_gpt_mlx_architecture.html`. The generator reads the training script’s defaults and embeds the architecture data into the standalone artifact. The PyTorch/product-key-memory interface is preserved separately in `tools/templates/train_gpt_architecture.html`.
 
 ### Scaling Up to a Remote Machine
 
