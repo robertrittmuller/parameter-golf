@@ -13,3 +13,6 @@ logs/
 # Local training run artifacts
 final_model.pt
 final_model.lowbit.ptz
+
+# Cloudflare Wrangler local state (account id/email cache)
+.wrangler/
