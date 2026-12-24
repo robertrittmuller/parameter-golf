@@ -1,0 +1,13 @@
+{
+  "name": "parameter-golf",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "parameter-golf.rittmuller.com", "custom_domain": true }
+  ],
+  "build": {
+    "command": "python3 -m unittest discover -s tests && python3 tools/generate_train_gpt_mlx_viz.py --output dist/explorer/index.html"
+  },
+  "assets": { "directory": "./dist/explorer" }
+}

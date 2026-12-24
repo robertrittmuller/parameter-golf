@@ -1,6 +1,7 @@
 data/tokenizers
 __pycache__/
 .DS_Store
+/dist/explorer/
 modded-nanogpt/
 modded-nanogpt
 data/datasets
