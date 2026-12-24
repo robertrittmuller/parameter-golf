@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import base64
 import json
 from pathlib import Path
 
@@ -443,8 +444,18 @@ def build_explorer(root: Path, pkm_start_layer_override: int | None = None) -> d
 
 
 def build_explorer_html(explorer: dict[str, object]) -> str:
+    # Inline the artwork and type so a copied HTML file works offline.
+    assets = HTML_TEMPLATE_PATH.parent / "assets"
+    template = HTML_TEMPLATE_PATH.read_text()
+    for placeholder, filename in (
+        ("__STATION_WEBP__", "station.webp"),
+        ("__JOST_WOFF2__", "jost-latin.woff2"),
+    ):
+        encoded = base64.b64encode((assets / filename).read_bytes()).decode("ascii")
+        template = template.replace(placeholder, encoded)
+    template = template.replace("__JOST_LICENSE__", (assets / "jost-LICENSE.txt").read_text())
     explorer_json = json.dumps(explorer, separators=(",", ":")).replace("</", "<\\/")
-    return HTML_TEMPLATE_PATH.read_text().replace("__EXPLORER_JSON__", explorer_json)
+    return template.replace("__EXPLORER_JSON__", explorer_json)
 
 
 def build_html(architecture: dict[str, object], source_name: str) -> str:

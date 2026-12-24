@@ -106,7 +106,9 @@ Validation always runs on the full `fineweb_val_*` split, which is the fixed fir
 python3 tools/generate_train_gpt_mlx_viz.py
 ```
 
-This writes `artifacts/architecture_explorer.html`. The model selector switches between the MLX source defaults, PyTorch source defaults, and a PyTorch example with PKM enabled in the last block. All three use the same dark blue interface, with source-specific parameter counts, layer details, and loss explanations.
+This writes `artifacts/architecture_explorer.html`. The model selector switches between the MLX source defaults, PyTorch source defaults, and a PyTorch example with PKM enabled in the last block. Each configuration has its own parameter counts, layer details, and loss explanations.
+
+The generator embeds the [panorama and typeface](tools/templates/assets/README.md) in the HTML, so you can copy the file on its own. Use the **Motion** switch to turn off the opening animation and scroll effects. Motion starts off if your device requests reduced motion.
 
 Animate the forward pass, inspect reversed skips, step through a block, explore causal grouped-query attention, or adjust a hypothetical parameter budget. The PKM lab animates the full product-key score grid, top-k selection, softmax-weighted value retrieval, and residual update. Its export panel reports value-table tensor bytes before serialization and compression, including the int8 containers and row scales. It works offline and supports reduced motion. Attention scores, memory scores, and activation bars are illustrative rather than measured model outputs.
 

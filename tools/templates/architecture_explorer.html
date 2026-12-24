@@ -3,279 +3,427 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Parameter Golf · Architecture explorer</title>
   <style>
-    :root { --bg:#080d14; --surface:#101722; --raised:#151e2b; --line:#263140; --text:#edf3fa; --muted:#99a9bd; --dim:#73869c; --mint:#7de8c1; --violet:#b3a1ff; --blue:#7ab8fa; --amber:#f2cd83; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace; --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    /* __JOST_LICENSE__ */
+    @font-face {
+      font-family:Jost;
+      src:url("data:font/woff2;base64,__JOST_WOFF2__") format("woff2");
+      font-weight:100 900;
+      font-display:swap;
+    }
+    :root {
+      --bg:#f4f0e6; --surface:#fcf9f1; --raised:#ebe7db; --line:#c9c6b9;
+      --text:#202925; --muted:#4b554f; --dim:#5e665e; --accent:#ac3916;
+      --teal:#26635f; --blue:#315e79; --amber:#b37826; --signal:#ff7846;
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+      --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      --display:Jost,var(--sans);
+      --gutter:clamp(20px,5vw,96px);
+      --ease:cubic-bezier(.16,1,.3,1);
+      scrollbar-color:#86877b var(--bg);
+    }
     * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 var(--sans); -webkit-font-smoothing:antialiased; }
-    body::before { content:""; position:absolute; inset:0 0 auto; height:700px; pointer-events:none; background:radial-gradient(ellipse at 76% 5%,#23423d45,transparent 50%); z-index:-1; }
+    ::selection { color:#fff9ed; background:var(--accent); }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 var(--sans); }
     button,input,select { font:inherit; }
-    button { cursor:pointer; }
-    button,select { color:var(--text); }
-    button { border:1px solid var(--line); background:var(--raised); border-radius:7px; padding:9px 13px; transition:background .18s,border-color .18s,color .18s; }
-    button:hover { background:#202d3c; border-color:#526379; }
+    button,select { cursor:pointer; color:var(--text); border:1px solid var(--line); background:var(--surface); border-radius:4px; padding:9px 13px; }
+    button { transition:background .16s,border-color .16s,color .16s; }
+    button:hover,select:hover { background:var(--raised); border-color:#878879; }
     button:disabled { cursor:default; opacity:.4; }
-    :focus-visible { outline:2px solid var(--mint); outline-offset:4px; }
-    input[type="range"] { width:100%; accent-color:var(--mint); cursor:pointer; }
-    select { border:1px solid var(--line); border-radius:6px; background:var(--surface); padding:7px 9px; }
-    a { color:var(--mint); }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+    input[type="range"] { width:100%; accent-color:var(--accent); cursor:pointer; }
+    select { padding:7px 9px; max-width:100%; }
+    a { color:var(--accent); text-underline-offset:3px; }
     svg { display:block; }
-    .icon { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+    .icon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
     .icon-defs { position:absolute; width:0; height:0; overflow:hidden; }
-    .shell { max-width:1560px; margin:auto; padding:0 40px; }
-    .topbar { display:flex; justify-content:space-between; align-items:center; min-height:84px; border-bottom:1px solid var(--line); gap:16px; }
-    .brand { display:flex; align-items:center; gap:13px; font-weight:650; letter-spacing:-.3px; font-size:16px; }
-    .brand-mark { display:grid; place-items:center; width:36px; height:36px; border:1px solid #7de8c155; border-radius:9px; color:var(--mint); background:#7de8c10a; }
-    .brand-mark .icon { width:22px; height:22px; }
-    .brand-divider { width:1px; height:18px; background:var(--line); margin:0 7px; }
-    .brand-sub { font-size:13px; font-weight:400; color:var(--muted); letter-spacing:0; }
-    .top-actions { display:flex; align-items:center; gap:20px; }
-    .repo-link { display:inline-flex; gap:5px; align-items:center; font-size:13px; font-weight:500; text-decoration:none; }
+    .shell { width:min(100% - 2 * var(--gutter),1500px); margin:auto; }
+    .topbar,.brand,.top-actions,.repo-link,#motionToggle,.source-badge { display:flex; align-items:center; }
+    .topbar { height:68px; justify-content:space-between; gap:12px; }
+    .brand { gap:12px; font:650 22px/1 var(--display); letter-spacing:-.035em; }
+    .brand-mark { width:42px; color:#d64c1f; }
+    .source-badge { border-left:1px solid var(--line); padding:4px 0 4px 20px; margin-left:8px; font:12px var(--mono); color:var(--muted); letter-spacing:0; }
+    .top-actions { gap:24px; font-size:14px; font-weight:550; }
+    .repo-link { color:inherit; text-decoration:none; gap:8px; padding-left:24px; border-left:1px solid var(--line); }
     .repo-link .icon { width:14px; height:14px; }
-    .repo-link:hover { text-decoration:underline; text-underline-offset:3px; }
-    .source-badge { display:flex; align-items:center; gap:7px; font:11px var(--mono); color:var(--muted); }
-    .status-dot { width:6px; height:6px; border-radius:50%; background:var(--mint); box-shadow:0 0 12px #7de8c150; display:inline-block; }
-    .quiet-button { display:flex; align-items:center; gap:7px; font-size:12px; background:transparent; }
-    .hero { display:flex; justify-content:space-between; align-items:center; gap:36px; padding:45px 0 32px; }
-    .eyebrow { display:flex; gap:9px; align-items:center; font:11px var(--mono); letter-spacing:1.8px; text-transform:uppercase; color:var(--mint); }
-    .eyebrow::before { content:""; width:18px; height:1px; background:var(--mint); }
-    h1 { font-size:clamp(36px,4.1vw,64px); font-weight:580; line-height:1.08; letter-spacing:-2.6px; margin:17px 0; }
-    h1 span { color:var(--mint); }
-    .hero p { color:var(--muted); max-width:640px; margin:0; font-size:15px; line-height:1.8; }
-    .hero-module { width:275px; flex-shrink:0; display:flex; justify-content:center; align-items:center; gap:22px; }
-    .chip-graphic { width:106px; height:112px; overflow:visible; color:var(--mint); }
-    .chip-graphic .orbit { transform-origin:53px 56px; animation:orbit 24s linear infinite; }
-    @keyframes orbit { to { transform:rotate(360deg); } }
-    .module-copy { font:11px/2 var(--mono); color:var(--dim); }
-    .module-copy strong { display:block; font-size:14px; color:var(--text); letter-spacing:1.4px; font-weight:500; }
-    .module-copy span { color:var(--mint); }
-    .stats { display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:10px; background:#10172290; margin:0 0 26px; }
-    .stat { padding:18px 24px; border-right:1px solid var(--line); }
-    .stat:last-child { border-right:0; }
-    .stat-label { font-size:11px; color:var(--muted); margin-bottom:4px; }
-    .stat-value { font:500 26px/1.25 var(--mono); letter-spacing:-1px; }
-    .stat-value small { font:12px var(--sans); color:var(--muted); letter-spacing:0; margin-left:8px; }
-    .tabs { display:flex; gap:30px; border-bottom:1px solid var(--line); margin-bottom:26px; }
-    .tab { background:none; border:0; border-radius:0; padding:14px 0 15px; color:var(--muted); font-size:13px; position:relative; white-space:nowrap; }
+    .repo-link:hover,#motionToggle:hover { color:var(--accent); }
+    #motionToggle { gap:10px; background:none; border:0; padding:10px 0; }
+    .switch { display:flex; width:34px; padding:3px; background:var(--dim); border-radius:12px; transition:background .18s; }
+    .switch::after { content:""; width:13px; height:13px; border-radius:50%; background:var(--surface); transition:transform .2s; }
+    [aria-pressed=true] .switch { background:#ce471b; }
+    [aria-pressed=true] .switch::after { transform:translateX(15px); }
+    .quiet-button { display:flex; align-items:center; gap:7px; font-size:13px; background:transparent; }
+    .status-dot { width:7px; height:7px; border-radius:50%; background:currentColor; display:inline-block; }
+
+    /* The drawing and the survey marks share the panorama's coordinate system. */
+    .hero { position:relative; overflow:hidden; isolation:isolate; background:#f6e6d2; border-top:1px solid #242e2426; }
+    .scene { position:absolute; inset:0; z-index:-1; pointer-events:none; }
+    .landscape,.survey { position:absolute; inset:0; width:100%; height:100%; }
+    .landscape { transform:translateY(var(--distance,0px)); }
+    .landscape img { width:100%; height:100%; display:block; }
+    .survey { transform:translateY(var(--marks,0px)); color:#362f26; }
+    .hero-content { position:relative; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; height:33.33vw; transform:translateY(var(--type,0px)); }
+    h1 { font:600 clamp(62px,6.7vw,108px)/.93 var(--display); letter-spacing:-.04em; margin:0; color:#1c2522; }
+    h1 span { display:block; }
+    .hero p { max-width:26em; margin:1.15em 0 1.4em; font-size:clamp(16px,1.24vw,21px); line-height:1.5; color:#252d28; }
+    .model-picker { display:flex; align-items:center; position:relative; max-width:100%; color:var(--surface); }
+    .model-picker .icon { position:absolute; left:16px; color:var(--signal); pointer-events:none; width:21px; height:21px; }
+    .model-picker .chevron { left:auto; right:14px; color:inherit; width:16px; }
+    .model-picker select { appearance:none; background:var(--text); color:inherit; font-weight:550; font-size:15px; padding:13px 46px 13px 49px; border:0; border-radius:5px; min-height:48px; box-shadow:0 3px 9px #29190624; }
+    .model-picker select:hover { background:#37433d; }
+    .model-picker select:focus-visible { outline-color:#782808; }
+    .readout { position:relative; color:var(--bg); background:#212a27; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); padding:25px 0; }
+    .stat { display:flex; align-items:center; gap:clamp(14px,1.5vw,26px); border-left:1px solid #f2ead43b; padding-left:clamp(20px,3vw,60px); }
+    .stat:first-child { border:0; padding:0; }
+    .stat svg { width:clamp(36px,3.3vw,56px); flex:none; color:var(--signal); fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
+    .stat-label .short { display:none; }
+    .stat-label { font:11px/1.4 var(--mono); letter-spacing:.095em; text-transform:uppercase; color:#d0d0bd; margin-bottom:4px; }
+    .stat-value { font:500 30px/1.13 var(--display); letter-spacing:-.025em; font-variant-numeric:tabular-nums; }
+    .stat-value small { font:13px var(--sans); color:#c1c7ba; letter-spacing:0; margin-left:9px; white-space:nowrap; }
+    html { scroll-padding-top:76px; }
+    .tabs { position:sticky; top:0; z-index:3; display:flex; gap:clamp(18px,3.3vw,60px); background:var(--bg); border-bottom:1px solid #abae9f; margin-bottom:26px; }
+    .tab { display:flex; align-items:center; gap:9px; background:none; border:0; border-radius:0; padding:21px 0; color:var(--muted); font-weight:550; font-size:15px; position:relative; white-space:nowrap; }
+    .tab .short { display:none; }
     .tab:hover { background:none; color:var(--text); }
-    .tab[aria-selected="true"] { color:var(--mint); }
-    .tab[aria-selected="true"]::after { content:""; position:absolute; bottom:-1px; left:0; right:0; height:2px; background:var(--mint); }
-    .tab span { font:10px var(--mono); color:var(--dim); margin-right:9px; }
+    .tab .icon { width:19px; height:19px; }
+    .tab[aria-selected=true] { color:var(--accent); }
+    .tab::after { content:""; position:absolute; bottom:-1px; left:0; right:0; height:3px; background:#d65021; transform:scaleX(0); transition:transform .25s var(--ease); }
+    .tab[aria-selected=true]::after { transform:scaleX(1); }
+    .tab:focus-visible { outline-offset:-2px; }
+    [role=tabpanel] { scroll-margin-top:12px; }
+    .configuration-copy { border-top:1px solid var(--line); padding-top:20px; margin-top:24px; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+    .configuration-copy p { margin:0; color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+    .configuration-copy strong { font:550 17px var(--display); }
+
+    /* One start-up pass. Keep transforms for scrolling on the parent layers. */
+    .starting .landscape img { animation:approach 1.45s var(--ease) both; transform-origin:75% 52%; }
+    @keyframes approach { from { transform:scale(1.065); opacity:.45; } }
+    .starting .survey .orbit { stroke-dasharray:1; animation:trace 1.25s .14s var(--ease) backwards; }
+    @keyframes trace { from { stroke-dashoffset:1; } }
+    .starting .survey .register,.starting .hero p,.starting .model-picker { animation:develop .65s .24s var(--ease) backwards; }
+    @keyframes develop { from { opacity:.12; } }
+    .starting h1 span { animation:print .85s var(--ease) backwards; }
+    .starting h1 span+span { animation-delay:.09s; }
+    @keyframes print { from { transform:translateY(18%); clip-path:inset(0 0 95%); } to { clip-path:inset(0 0 -30%); } }
+    .starting .stat svg { animation:calibrate .7s .32s var(--ease) backwards; }
+    @keyframes calibrate { from { clip-path:inset(100% 0 0); } to { clip-path:inset(0); } }
     [hidden] { display:none!important; }
     .workspace { display:grid; grid-template-columns:minmax(0,1fr) 326px; gap:20px; align-items:start; }
-    .panel { border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden; min-width:0; }
+    .panel { border:1px solid var(--line); border-radius:6px; background:var(--surface); overflow:hidden; min-width:0; }
     .panel-heading { padding:20px 23px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-    .panel-heading h2 { margin:0; font-size:15px; font-weight:550; letter-spacing:-.2px; }
-    .panel-heading p { margin:3px 0 0; font-size:11px; color:var(--muted); }
-    .tag { font:10px var(--mono); letter-spacing:.4px; padding:4px 7px; border-radius:4px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
-    .tag.mint { background:#7de8c109; border-color:#7de8c132; color:var(--mint); }
-    .toolbar { padding:12px 23px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #26314080; }
+    .panel-heading h2 { margin:0; font:600 21px/1.2 var(--display); letter-spacing:-.025em; }
+    .panel-heading p { margin:5px 0 0; font-size:13px; color:var(--muted); }
+    .tag { font:11px var(--mono); letter-spacing:.4px; padding:4px 7px; border-radius:4px; border:1px solid var(--line); color:var(--muted); overflow-wrap:anywhere; }
+    .tag.active { background:#b6411809; border-color:#b6411832; color:var(--accent); }
+    .toolbar { padding:12px 23px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #b5b6aa80; }
     .toggle-group { display:flex; gap:7px; flex-wrap:wrap; }
     .toggle { font-size:11px; padding:6px 9px; background:transparent; color:var(--muted); display:flex; align-items:center; gap:7px; }
     .toggle::before { content:""; height:5px; width:5px; border-radius:50%; background:var(--dim); }
-    .toggle[aria-pressed="true"] { border-color:#b3a1ff50; color:var(--violet); background:#b3a1ff09; }
-    .toggle[aria-pressed="true"]::before { background:var(--violet); }
-    .toggle:last-child[aria-pressed="true"] { color:var(--blue); border-color:#7ab8fa50; background:#7ab8fa09; }
+    .toggle[aria-pressed="true"] { border-color:#26635f50; color:var(--teal); background:#26635f09; }
+    .toggle[aria-pressed="true"]::before { background:var(--teal); }
+    .toggle:last-child[aria-pressed="true"] { color:var(--blue); border-color:#315e7950; background:#315e7909; }
     .toggle:last-child[aria-pressed="true"]::before { background:var(--blue); }
-    .legend { display:flex; gap:16px; font:10px var(--mono); color:var(--muted); flex-wrap:wrap; }
+    .legend { display:flex; gap:16px; font:11px var(--mono); color:var(--muted); flex-wrap:wrap; }
     .legend span { display:flex; align-items:center; gap:6px; }
-    .legend i { width:6px; height:6px; background:var(--mint); border-radius:1px; }
-    .legend .decoder i { background:var(--violet); }
-    .diagram-surface { position:relative; background:radial-gradient(ellipse at 50% 90%,#7de8c106,transparent 55%),radial-gradient(#667b8f20 1px,transparent 1px); background-size:auto,20px 20px; }
+    .legend i { width:6px; height:6px; background:var(--accent); border-radius:1px; }
+    .legend .decoder i { background:var(--teal); }
+    .diagram-surface { position:relative; background:radial-gradient(#55605732 1px,transparent 1px) 0 0 / 18px 18px; }
     #topology { width:100%; overflow:visible; }
-    .diagram-node { cursor:pointer; outline:none; }
-    .diagram-node .node-body { fill:#131e2b; stroke:#304153; stroke-width:1; transition:fill .2s,stroke .2s; }
-    .diagram-node:hover .node-body { fill:#1b2b39; stroke:#6a849b; }
-    .diagram-node.selected .node-body,.diagram-node:focus-visible .node-body { stroke:var(--mint); fill:#142c2c; stroke-width:1.7; }
-    .diagram-node.decoder.selected .node-body { fill:#27213b; stroke:var(--violet); }
-    .diagram-node.visited .node-body { stroke:#527a71; }
-    .diagram-node text { pointer-events:none; font-family:var(--sans); }
+    .diagram-node { cursor:pointer; outline:none; scroll-margin-top:12px; }
+    /* Settle each row onto its wiring as the stack enters the viewport. */
+    @supports (animation-timeline:view()) {
+      .diagram-node:not(:focus-visible) {
+        animation:connect linear backwards;
+        animation-timeline:view();
+        animation-range:entry 0% entry 100%;
+      }
+      @keyframes connect { from { opacity:.35; translate:0 12px; } to { opacity:1; translate:0 0; } }
+    }
+    .diagram-node .node-body { fill:#fffcf4; stroke:#a4a99c; stroke-width:1; transition:fill .2s,stroke .2s; }
+    .diagram-node:hover .node-body { fill:#f2eee1; stroke:#667169; }
+    .diagram-node.selected .node-body,.diagram-node:focus-visible .node-body { stroke:var(--accent); fill:#ffead7; stroke-width:1.7; }
+    .diagram-node.decoder.selected .node-body { fill:#d5e9e0; stroke:var(--teal); }
+    .diagram-node.visited .node-body { stroke:#b76846; }
+    .diagram-node text { pointer-events:none; }
     .node-name { fill:var(--text); font-size:14px; font-weight:550; }
-    .node-sub { fill:var(--muted); font:10px var(--mono)!important; }
-    .node-index { fill:var(--mint); font:12px var(--mono)!important; }
-    .decoder .node-index { fill:var(--violet); }
-    .edge { fill:none; stroke:#405362; stroke-width:1.5; }
-    .edge.traversed { stroke:#7de8c16b; }
-    .edge.current { stroke:var(--mint); stroke-width:2; }
-    .skip-edge { fill:none; stroke:var(--violet); stroke-width:1.2; opacity:.25; stroke-dasharray:4 5; }
+    .node-sub { fill:var(--muted); font:11px var(--mono); }
+    .node-index { fill:var(--accent); font:12px var(--mono); }
+    .decoder .node-index { fill:var(--teal); }
+    .edge { fill:none; stroke:#78867e; stroke-width:1.5; }
+    .edge.traversed { stroke:#b641186b; }
+    .edge.current { stroke:var(--accent); stroke-width:2; }
+    .skip-edge { fill:none; stroke:var(--teal); stroke-width:1.2; opacity:.55; stroke-dasharray:4 5; }
     .skip-edge.highlight { opacity:.95; stroke-width:1.7; }
     .residual-edge { fill:none; stroke:var(--blue); stroke-width:1.5; stroke-dasharray:3 5; opacity:.75; }
-    .flow-dot { fill:var(--mint); filter:url(#dotGlow); }
-    .skip-dot { fill:var(--violet); filter:url(#dotGlow); }
-    .weight-share { fill:none; stroke:var(--blue); stroke-width:1; opacity:.3; stroke-dasharray:3 5; }
+    .flow-dot { fill:var(--accent); filter:url(#dotGlow); }
+    .skip-dot { fill:var(--teal); filter:url(#dotGlow); }
+    .weight-share { fill:none; stroke:var(--blue); stroke-width:1; opacity:.55; stroke-dasharray:3 5; }
     .weight-share.active { opacity:.9; stroke-width:1.6; }
-    .weight-label { fill:var(--blue); font:9px var(--mono); opacity:.65; }
-    .diagram-label { fill:var(--dim); font:10px var(--mono); letter-spacing:1px; }
-    .bridge-label { fill:var(--violet); font:10px var(--mono); }
-    .memory-monitor { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:13px 22px; border-top:1px solid #26314080; background:#0d141e; }
-    .memory-label { font:9px var(--mono); color:var(--dim); margin-right:5px; }
-    .memory-chip { padding:4px 8px; border:1px dashed #304153; border-radius:4px; font:10px var(--mono); color:var(--dim); transition:background .3s,color .3s,border-color .3s; }
-    .memory-chip.saved { color:var(--violet); border:1px solid #b3a1ff60; background:#b3a1ff12; }
+    .weight-label { fill:var(--blue); font:11px var(--mono); }
+    .diagram-label { fill:var(--dim); font:11px var(--mono); letter-spacing:1px; }
+    .bridge-label { fill:var(--teal); font:11px var(--mono); }
+    .memory-monitor { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:13px 22px; border-top:1px solid #b5b6aa80; background:#f4f1e8; }
+    .memory-label { font:11px var(--mono); color:var(--dim); margin-right:5px; }
+    .memory-chip { padding:4px 8px; border:1px dashed #a4a99c; border-radius:4px; font:11px var(--mono); color:var(--dim); transition:background .3s,color .3s,border-color .3s; }
+    .memory-chip.saved { color:var(--teal); border:1px solid #26635f60; background:#26635f12; }
     .memory-chip.restored { opacity:.45; text-decoration:line-through; }
-    .memory-count { margin-left:auto; color:var(--muted); font:9px var(--mono); }
-    .run-status { display:flex; align-items:center; gap:6px; font:10px var(--mono); color:var(--mint); }
-    .transport { padding:17px 22px 18px; border-top:1px solid var(--line); background:#0d141e; }
+    .memory-count { margin-left:auto; color:var(--muted); font:11px var(--mono); }
+    .run-status { display:flex; align-items:center; gap:6px; font:11px var(--mono); color:var(--teal); }
+    .transport { padding:17px 22px 18px; border-top:1px solid var(--line); background:#f4f1e8; }
     .transport-main { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     .transport-buttons { display:flex; gap:6px; align-items:center; }
-    .primary { background:var(--mint); color:#082319; border-color:var(--mint); font-weight:600; display:inline-flex; gap:8px; align-items:center; }
-    .primary:hover { background:#a0f1d4; border-color:#a0f1d4; }
+    .primary { justify-content:center; background:var(--accent); color:#fffaf1; border-color:var(--accent); font-weight:600; display:inline-flex; gap:8px; align-items:center; }
+    .primary:hover { background:#8f2e10; border-color:#8f2e10; }
     .icon-button { display:grid; place-items:center; min-width:35px; padding:9px; background:transparent; }
     .transport-meta { display:flex; align-items:center; gap:12px; color:var(--muted); font:11px var(--mono); }
-    .transport-meta select { font-size:10px; }
+    .transport-meta select { font-size:11px; }
     .scrubber-row { display:flex; gap:13px; align-items:center; padding-top:12px; }
-    .scrubber-row span { font:10px var(--mono); color:var(--dim); flex-shrink:0; }
-    .trace-caption { margin:8px 0 0; color:var(--muted); font-size:11px; }
-    .inspector { position:sticky; top:20px; }
+    .scrubber-row span { font:11px var(--mono); color:var(--dim); flex-shrink:0; }
+    .trace-caption { margin:8px 0 0; color:var(--muted); font-size:13px; }
+    .inspector { position:sticky; top:84px; }
     .inspector-body { padding:22px; }
-    .kicker { color:var(--mint); font:10px var(--mono); text-transform:uppercase; letter-spacing:1.3px; margin-bottom:10px; }
-    .inspector h3 { font-size:23px; line-height:1.2; letter-spacing:-.7px; margin:0 0 13px; font-weight:550; }
-    .description { font-size:12px; color:var(--muted); line-height:1.9; margin:0 0 20px; }
-    .detail-row { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding:11px 0; font-size:11px; }
+    .stage-name { color:var(--accent); font:11px var(--mono); text-transform:uppercase; letter-spacing:1.3px; margin-bottom:10px; }
+    h2,h3 { font-family:var(--display); }
+    .inspector h3 { font-size:25px; line-height:1.2; letter-spacing:-.7px; margin:0 0 6px; font-weight:550; }
+    .description { font-size:14px; color:var(--muted); line-height:1.9; margin:0 0 20px; }
+    .detail-row { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding:11px 0; font-size:13px; }
     .detail-row span { color:var(--muted); }
     .detail-row strong { font:11px var(--mono); font-weight:400; text-align:right; }
-    .code { font:11px/1.8 var(--mono); color:var(--mint); background:#0b111a; border:1px solid #26314090; padding:12px; border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; margin:14px 0; }
-    .callout { border-left:2px solid var(--violet); padding:1px 0 1px 12px; margin:18px 0; font-size:11px; line-height:1.9; color:var(--muted); }
-    .callout strong { color:var(--violet); font-weight:500; }
-    .source-line { font:10px/1.7 var(--mono); color:var(--dim); margin-top:20px; overflow-wrap:anywhere; }
+    .code { font:11px/1.8 var(--mono); color:var(--accent); background:#efede3; border:1px solid #b5b6aa90; padding:12px; border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; margin:14px 0; }
+    .callout { border-left:1px solid var(--teal); padding:1px 0 1px 12px; margin:18px 0; font-size:13px; line-height:1.7; color:var(--muted); }
+    .callout strong { color:var(--teal); font-weight:500; }
+    .source-line { font:11px/1.7 var(--mono); color:var(--dim); margin-top:20px; overflow-wrap:anywhere; }
     .full-button { width:100%; justify-content:center; margin-top:8px; font-size:12px; }
     .mini-bar { display:flex; height:5px; gap:2px; border-radius:3px; overflow:hidden; margin:17px 0 12px; background:var(--line); }
-    .mini-bar span { background:var(--mint); min-width:2px; }
-    .mini-bar span:nth-child(2) { background:var(--violet); }
+    .mini-bar span { background:var(--accent); min-width:2px; }
+    .mini-bar span:nth-child(2) { background:var(--teal); }
     .mini-bar span:nth-child(3) { background:var(--amber); }
-    .mini-legend { display:grid; gap:7px; font-size:10px; color:var(--muted); }
+    .mini-legend { display:grid; gap:7px; font-size:11px; color:var(--muted); }
     .mini-legend div { display:flex; justify-content:space-between; }
     .insight-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:26px; }
     .insight { padding:22px 0; border-top:1px solid var(--line); }
-    .insight-number { font:10px var(--mono); color:var(--mint); }
-    .insight h3 { margin:9px 0 7px; font-size:14px; font-weight:500; }
-    .insight p { color:var(--muted); font-size:12px; line-height:1.9; margin:0; }
+    .insight h3 { margin:9px 0 7px; font-size:19px; font-weight:500; }
+    .insight p { color:var(--muted); font-size:14px; line-height:1.7; margin:0; }
     .view-intro { display:flex; justify-content:space-between; gap:20px; align-items:end; margin:5px 0 22px; }
     .view-intro h2 { font-size:28px; letter-spacing:-.8px; font-weight:550; margin:0 0 7px; }
     .view-intro p { margin:0; max-width:680px; color:var(--muted); font-size:13px; }
     .view-intro label { color:var(--muted); font-size:11px; display:flex; gap:10px; align-items:center; flex-shrink:0; }
     .lab-content { padding:25px; }
     .block-steps { display:grid; gap:12px; }
-    .block-step { display:flex; align-items:center; gap:15px; width:100%; text-align:left; padding:17px; background:#121d29; position:relative; }
-    .block-step[aria-pressed="true"] { border-color:var(--mint); background:#7de8c10c; }
+    .block-step { display:flex; align-items:center; gap:15px; width:100%; text-align:left; padding:17px; background:#fcfaf3; position:relative; }
+    .block-step[aria-pressed="true"] { border-color:var(--accent); background:#b641180c; }
     .step-num { font:12px var(--mono); color:var(--dim); border-right:1px solid var(--line); padding-right:15px; }
-    .block-step[aria-pressed="true"] .step-num { color:var(--mint); }
+    .block-step[aria-pressed="true"] .step-num { color:var(--accent); }
     .step-copy { flex:1; }
     .step-copy strong { display:block; font-size:13px; font-weight:500; }
-    .step-copy small { display:block; font:10px var(--mono); color:var(--muted); padding-top:5px; }
-    .step-shape { font:10px var(--mono); color:var(--mint); flex-shrink:0; }
+    .step-copy small { display:block; font:11px var(--mono); color:var(--muted); padding-top:5px; }
+    .step-shape { font:11px var(--mono); color:var(--accent); flex-shrink:0; }
     .block-step::after { content:""; position:absolute; width:1px; height:12px; background:#607668; bottom:-13px; left:34px; }
     .block-step:last-child::after { display:none; }
     .residual-note { display:flex; gap:10px; align-items:start; color:var(--muted); margin:20px 0 0; font-size:11px; }
     .residual-note .icon { color:var(--blue); margin-top:2px; }
-    .lab-demo { height:120px; display:flex; align-items:center; justify-content:center; gap:4px; margin:18px 0 22px; background:radial-gradient(ellipse,#7de8c109,transparent 70%); }
-    .activation-bar { width:9px; border-radius:2px; background:var(--mint); transform-origin:center; transition:height .35s,background .35s; }
+    .lab-demo { height:120px; display:flex; align-items:center; justify-content:center; gap:4px; margin:18px 0 22px; background:radial-gradient(ellipse,#b6411809,transparent 70%); }
+    .activation-bar { width:9px; border-radius:2px; background:var(--accent); transform-origin:center; transition:height .35s,background .35s; }
     .attention-layout { display:grid; grid-template-columns:minmax(0,1fr) 326px; gap:20px; align-items:start; }
     .attention-controls { padding:22px 24px 8px; }
     .control-label { display:flex; justify-content:space-between; align-items:center; font:11px var(--mono); color:var(--muted); margin:0 0 12px; gap:8px; }
     .tokens { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:22px; }
-    .token { font:12px var(--mono); padding:8px 12px; background:#0e1620; color:var(--muted); }
-    .token[aria-pressed="true"] { background:#7de8c114; border-color:var(--mint); color:var(--mint); }
+    .token { font:12px var(--mono); padding:8px 12px; background:#f9f5ea; color:var(--muted); }
+    .token[aria-pressed="true"] { background:#b6411814; border-color:var(--accent); color:var(--accent); }
     .attention-viz { display:grid; grid-template-columns:minmax(230px,1fr) minmax(200px,1fr); gap:32px; padding:0 24px 24px; }
     .viz-title { font-size:12px; font-weight:500; margin:6px 0 14px; }
     .heatmap { display:grid; gap:5px; }
-    .heat-cell { aspect-ratio:1; min-width:0; border:1px solid transparent; border-radius:4px; padding:0; font:10px var(--mono); display:grid; place-items:center; color:#defff0; }
+    .heat-cell { aspect-ratio:1; min-width:0; border:1px solid transparent; border-radius:4px; padding:0; font:11px var(--mono); display:grid; place-items:center; color:#202925; }
     .heat-cell:hover { border-color:var(--text); }
-    .heat-cell.masked { background:repeating-linear-gradient(135deg,#15202c,#15202c 3px,#111925 3px,#111925 7px); color:#728197; }
-    .heat-cell.selected-row { border-color:#7de8c173; }
-    .heat-axis { display:flex; justify-content:space-around; font:9px var(--mono); color:var(--dim); margin:8px 0; }
+    .heat-cell.masked { background:repeating-linear-gradient(135deg,#f1efe5,#f1efe5 3px,#e8e5db 3px,#e8e5db 7px); color:#59635d; }
+    .heat-cell.selected-row { border-color:#b6411873; }
+    .heat-axis { display:flex; justify-content:space-around; font:11px var(--mono); color:var(--dim); margin:8px 0; }
     .weight-list { display:grid; gap:13px; padding:8px 0; }
-    .weight-item { display:grid; grid-template-columns:70px 1fr 34px; gap:10px; align-items:center; font:10px var(--mono); color:var(--muted); }
-    .weight-track { height:8px; background:#243140; border-radius:2px; overflow:hidden; }
-    .weight-fill { height:100%; background:var(--mint); transition:width .35s; }
-    .weight-item.blocked { opacity:.45; }
+    .weight-item { display:grid; grid-template-columns:70px 1fr 34px; gap:10px; align-items:center; font:11px var(--mono); color:var(--muted); }
+    .weight-track { height:8px; background:#d8d6ca; border-radius:2px; overflow:hidden; }
+    .weight-fill { height:100%; background:var(--accent); transition:width .35s; }
+    .weight-item.blocked { color:var(--dim); }
     .viz-footnote { color:var(--muted); font-size:11px; line-height:1.8; margin:17px 0 0; }
     .head-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:18px 0; }
-    .head { font:10px var(--mono); padding:8px 0; color:var(--muted); background:#0e1620; }
-    .head[aria-pressed="true"] { color:var(--violet); border-color:var(--violet); background:#b3a1ff12; }
+    .head { font:11px var(--mono); padding:8px 0; color:var(--muted); background:#f9f5ea; }
+    .head[aria-pressed="true"] { color:var(--teal); border-color:var(--teal); background:#26635f12; }
     .head-routing { width:100%; height:112px; margin:12px 0 14px; }
     .rope-panel { margin-top:20px; }
     .rope-layout { display:grid; grid-template-columns:200px minmax(0,1fr) minmax(230px,.9fr); gap:30px; align-items:center; padding:24px; }
     .rope-diagram { width:176px; height:176px; margin:auto; }
     .rope-vector { transform-origin:88px 88px; transition:transform .55s cubic-bezier(.2,.7,.3,1); }
     .rope-copy h3 { margin:0 0 9px; font-size:16px; font-weight:500; }
-    .rope-copy p { margin:0; color:var(--muted); font-size:12px; line-height:1.9; }
+    .rope-copy p { margin:0; color:var(--muted); font-size:14px; line-height:1.7; }
     .rope-controls .range-label { margin-top:0; }
     .rope-controls .select-row { margin:14px 0; }
-    .rope-controls .code { font-size:10px; margin-bottom:0; }
+    .rope-controls .code { font-size:11px; margin-bottom:0; }
     .range-label { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:22px 0 10px; font-size:11px; color:var(--muted); }
-    .range-label output { font:12px var(--mono); color:var(--mint); }
+    .range-label output { font:12px var(--mono); color:var(--accent); }
     .budget-grid { display:grid; grid-template-columns:300px minmax(0,1fr); gap:20px; }
     .budget-controls { padding:24px; }
     .budget-controls .range-label:first-child { margin-top:0; }
     .select-row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:23px 0; font-size:11px; color:var(--muted); }
     .budget-summary { display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:24px; border-bottom:1px solid var(--line); }
-    .budget-big { font:32px/1.3 var(--mono); letter-spacing:-1.3px; margin:8px 0; }
-    .budget-summary p { font-size:11px; color:var(--muted); margin:0; }
+    .budget-big { font:32px/1.3 var(--mono); letter-spacing:-.035em; margin:8px 0; }
+    .budget-summary p { font-size:13px; color:var(--muted); margin:0; }
     .budget-chart { padding:26px 24px; }
     .stacked { display:flex; height:32px; gap:3px; overflow:hidden; border-radius:4px; margin:20px 0 26px; }
     .stacked button { border:0; border-radius:0; padding:0; min-width:5px; opacity:.85; transition:opacity .18s; }
     .stacked button:hover,.stacked button[aria-pressed="true"] { opacity:1; }
     .budget-table { width:100%; border-collapse:collapse; font-size:11px; }
-    .budget-table th { color:var(--dim); font-weight:400; font:10px var(--mono); text-align:right; border-bottom:1px solid var(--line); padding:0 0 12px; }
+    .budget-table th { color:var(--dim); font-weight:400; font:11px var(--mono); text-align:right; border-bottom:1px solid var(--line); padding:0 0 12px; }
     .budget-table th:first-child { text-align:left; }
-    .budget-table td { text-align:right; padding:12px 0; border-bottom:1px solid #26314080; font-family:var(--mono); }
+    .budget-table td { text-align:right; padding:12px 0; border-bottom:1px solid #b5b6aa80; font-family:var(--mono); }
     .budget-table td:first-child { text-align:left; font-family:var(--sans); }
     .table-select { background:none; border:0; padding:0; font-size:11px; display:inline-flex; align-items:center; gap:8px; }
-    .table-select:hover { background:none; color:var(--mint); }
+    .table-select:hover { background:none; color:var(--accent); }
     .swatch { width:7px; height:7px; display:inline-block; border-radius:1px; flex-shrink:0; }
-    .budget-note { background:#0c141e; padding:16px; margin-top:22px; border-radius:6px; color:var(--muted); font-size:12px; line-height:1.9; }
+    .budget-note { background:#f0eee3; padding:16px; margin-top:22px; border-radius:6px; color:var(--muted); font-size:14px; line-height:1.7; }
     .budget-note strong { color:var(--text); font-weight:500; }
-    .configuration { display:flex; align-items:center; gap:26px; padding:20px 23px; margin:0 0 20px; border:1px solid #7ab8fa35; border-radius:10px; background:linear-gradient(110deg,#7ab8fa0b,#101722); }
-    .model-picker { width:320px; max-width:100%; flex-shrink:0; color:var(--blue); font:10px var(--mono); text-transform:uppercase; letter-spacing:1px; }
-    .model-picker select { display:block; width:100%; margin-top:9px; font:13px var(--sans); letter-spacing:0; }
-    .configuration-copy { min-width:0; }
-    .configuration-copy strong { display:block; font-size:13px; font-weight:500; margin-bottom:4px; }
-    .configuration-copy p { margin:0; color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
-    .pkm-marker { fill:var(--blue); font:8px var(--mono); letter-spacing:.5px; }
+    .pkm-marker { fill:var(--blue); font:11px var(--mono); letter-spacing:.5px; }
     .mini-bar span:nth-child(4) { background:var(--blue); }
     .pkm-layout { display:grid; grid-template-columns:minmax(0,1fr) 326px; gap:20px; align-items:start; }
     .pkm-flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:20px 23px; border-bottom:1px solid var(--line); }
-    .pkm-phase { text-align:left; font-size:11px; padding:11px; background:#0d1520; }
-    .pkm-phase span { color:var(--dim); font:10px var(--mono); display:block; margin-bottom:4px; }
-    .pkm-phase[aria-pressed="true"] { color:var(--blue); border-color:var(--blue); background:#7ab8fa12; box-shadow:0 0 20px #7ab8fa0a; }
+    .pkm-phase { text-align:left; font-size:11px; padding:11px; background:#faf8ef; }
+    .pkm-phase span { color:var(--dim); font:11px var(--mono); display:block; margin-bottom:4px; }
+    .pkm-phase[aria-pressed="true"] { color:var(--blue); border-color:var(--blue); background:#315e7912; box-shadow:0 0 20px #315e790a; }
     .pkm-controls { display:flex; flex-wrap:wrap; gap:24px; padding:20px 23px; border-bottom:1px solid var(--line); }
     .pkm-controls label { flex:1; min-width:180px; }
     .pkm-controls .range-label { margin:0 0 8px; }
     .pkm-viz { padding:23px; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(170px,.8fr); gap:25px; }
-    .pkm-grid { width:100%; aspect-ratio:1; display:block; image-rendering:pixelated; border:1px solid #304153; border-radius:5px; background:#0b111a; transition:opacity .3s; }
-    .subkey-label { display:flex; justify-content:space-between; font:10px var(--mono); color:var(--muted); margin:18px 0 7px; }
+    .pkm-grid { width:100%; aspect-ratio:1; display:block; image-rendering:pixelated; border:1px solid #a4a99c; border-radius:5px; background:#efede3; transition:opacity .3s; }
+    .subkey-label { display:flex; justify-content:space-between; font:11px var(--mono); color:var(--muted); margin:18px 0 7px; }
     .subkey-strip { display:flex; gap:1px; height:20px; }
     .subkey-strip span { flex:1; min-width:0; background:var(--blue); }
     .pkm-row-list { display:grid; gap:9px; max-height:520px; overflow:auto; padding-right:3px; }
-    .pkm-row { display:grid; grid-template-columns:52px 1fr 35px; gap:8px; align-items:center; font:10px var(--mono); color:var(--muted); }
+    .pkm-row { display:grid; grid-template-columns:52px 1fr 35px; gap:8px; align-items:center; font:11px var(--mono); color:var(--muted); }
     .pkm-row .weight-fill { background:var(--blue); }
-    .pkm-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:20px 23px; border-top:1px solid var(--line); background:#0d141e; }
+    .pkm-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:20px 23px; border-top:1px solid var(--line); background:#f4f1e8; }
     .pkm-fact strong { display:block; font:17px var(--mono); color:var(--blue); }
-    .pkm-fact span { font-size:10px; color:var(--muted); }
+    .pkm-fact span { font-size:11px; color:var(--muted); }
     .pkm-empty { padding:36px; max-width:720px; }
     .pkm-empty h3 { font-size:24px; font-weight:500; margin:0 0 12px; }
     .pkm-empty p { color:var(--muted); line-height:1.9; }
     .implementation-notes { margin-top:20px; }
-    footer { padding:24px 0 28px; margin-top:26px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; color:var(--dim); font:10px/1.8 var(--mono); flex-wrap:wrap; }
+    footer.shell { padding:24px 0 28px; margin-top:26px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; color:var(--dim); font:11px/1.8 var(--mono); flex-wrap:wrap; }
     .no-motion *, .no-motion *::before,.no-motion *::after { animation:none!important; transition:none!important; }
-    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
-    @media (min-width:1450px) { .workspace,.attention-layout { grid-template-columns:minmax(0,1fr) 360px; } .inspector-body { padding:26px; } }
-    @media (max-width:1100px) { .shell { padding:0 24px; } .hero-module { display:none; } .workspace,.attention-layout { grid-template-columns:minmax(0,1fr) 290px; } .legend { display:none; } .attention-viz { grid-template-columns:1fr; } .stat { padding:17px; } }
-    @media (max-width:850px) { .workspace,.attention-layout,.budget-grid { grid-template-columns:1fr; } .inspector { position:static; } .inspector-body { display:block; } .attention-viz { grid-template-columns:1fr 1fr; } .source-badge { display:none; } .hero { padding-top:32px; } .tabs { gap:22px; } .insight-grid { gap:18px; } }
-    @media (max-width:1100px) { .rope-layout { grid-template-columns:160px 1fr; gap:24px; } .rope-controls { grid-column:1 / -1; } .rope-diagram { width:150px; height:150px; } }
-    @media (max-width:560px) { .rope-layout { grid-template-columns:1fr; gap:18px; padding:20px; } .rope-controls { grid-column:auto; } }
-    @media (max-width:380px) { .tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 18px; } .tab { text-align:left; font-size:12px; padding:11px 0; } }
-    @media (max-width:560px) { .shell { padding:0 16px; } .topbar { min-height:72px; } .brand-sub,.brand-divider { display:none; } .top-actions { gap:0; } .quiet-button { font-size:10px; padding:7px; } .hero { padding:30px 0 23px; } h1 { letter-spacing:-1.6px; } .hero p { font-size:13px; } .stats { grid-template-columns:1fr 1fr; margin-bottom:16px; } .stat { padding:16px; } .stat:nth-child(2) { border-right:0; } .stat:nth-child(-n+2) { border-bottom:1px solid var(--line); } .stat-value { font-size:23px; } .stat-value small { font-size:10px; } .tabs { gap:0; justify-content:space-between; } .tab { font-size:11px; } .tab span { display:none; } .panel-heading,.toolbar { padding:16px; } .transport { padding:16px; } .transport-meta { gap:8px; } .insight-grid { grid-template-columns:1fr; gap:0; } .insight { padding:18px 0; } .view-intro { align-items:start; flex-direction:column; } .view-intro h2 { font-size:25px; } .lab-content { padding:16px; } .block-step { padding:14px 12px; gap:10px; } .step-copy small { font-size:9px; } .step-num { padding-right:9px; } .step-shape { font-size:9px; } .attention-viz { grid-template-columns:1fr; gap:16px; padding:0 18px 20px; } .attention-controls { padding:20px 18px 8px; } .budget-summary { padding:20px; gap:14px; } .budget-big { font-size:26px; } .budget-chart { padding:20px 16px; } .budget-table { font-size:10px; } .budget-table th { font-size:9px; } .table-select { font-size:10px; } }
-    @media (max-width:560px) { .top-actions { gap:12px; } .repo-link { font-size:12px; } }
-    @media (max-width:380px) { .brand { gap:7px; font-size:14px; } .brand-mark { width:28px; height:28px; } .topbar { gap:6px; } .top-actions { gap:8px; } .quiet-button#motionToggle .icon { display:none; } }
-    @media (min-width:1450px) { .pkm-layout { grid-template-columns:minmax(0,1fr) 360px; } }
-    @media (max-width:1100px) { .pkm-layout { grid-template-columns:minmax(0,1fr) 290px; } .pkm-viz { grid-template-columns:1fr; } }
-    @media (max-width:850px) { .pkm-layout { grid-template-columns:1fr; } .pkm-viz { grid-template-columns:minmax(0,1.3fr) minmax(170px,.8fr); } }
-    @media (max-width:680px) { .configuration { flex-direction:column; align-items:stretch; gap:15px; padding:18px; } .model-picker { width:100%; } .tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 18px; } .tab { text-align:left; } .pkm-viz { grid-template-columns:1fr; padding:18px; } .pkm-flow { grid-template-columns:repeat(2,minmax(0,1fr)); padding:18px; } .pkm-controls { padding:18px; } .pkm-empty { padding:24px; } .step-copy { min-width:0; } .step-copy small { overflow-wrap:anywhere; } }
+    @media (prefers-reduced-motion:reduce) { body.starting *,body.starting *::before,body.starting *::after { animation:none!important; transition:none!important; } }
+    @media (min-width:1450px) {
+      .workspace,.attention-layout,.pkm-layout { grid-template-columns:minmax(0,1fr) 370px; }
+      .inspector-body { padding:26px; }
+    }
+    @media (max-width:1150px) {
+      :root { --gutter:3.5vw; }
+      .stat { padding-left:18px; gap:12px; }
+      .stat-label { letter-spacing:.02em; }
+      .stat-value { font-size:26px; }
+      .stat-value small { font-size:12px; }
+      .tabs { gap:26px; }
+      .tab { font-size:14px; }
+      .workspace,.attention-layout,.pkm-layout { grid-template-columns:minmax(0,1fr) 300px; }
+      .pkm-viz,.attention-viz { grid-template-columns:1fr; }
+      .rope-layout { grid-template-columns:160px 1fr; gap:24px; }
+      .rope-controls { grid-column:1 / -1; }
+      .rope-diagram { width:150px; height:150px; }
+    }
+    @media (min-width:761px) and (max-width:1050px) {
+      .hero-content { height:360px; }
+      .scene { width:1080px; left:auto; right:calc((100vw - 1080px) * .19); }
+      .survey .annotation { display:none; }
+      .hero p { max-width:44vw; margin:14px 0 20px; }
+    }
+    @media (max-width:920px) {
+      .workspace,.attention-layout,.budget-grid,.pkm-layout { grid-template-columns:1fr; }
+      .inspector { position:static; }
+      .attention-viz { grid-template-columns:1fr 1fr; }
+      .pkm-viz { grid-template-columns:minmax(0,1.3fr) minmax(170px,.8fr); }
+      .insight-grid { gap:18px; }
+      .tabs { gap:12px; justify-content:space-between; }
+      .tab { font-size:13px; gap:6px; }
+      .stat svg { width:28px; }
+      .stat-label .long { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+      .stat-label .short { display:inline; }
+      .stat { padding-left:12px; gap:9px; }
+      .stat-value small { font-size:11px; margin-left:5px; }
+    }
+    @media (max-width:760px) {
+      :root { --gutter:5vw; }
+      .topbar { height:60px; }
+      .brand { font-size:18px; gap:8px; }
+      .brand-mark { width:34px; }
+      .source-badge,.survey .annotation { display:none; }
+      .top-actions { font-size:13px; gap:14px; }
+      .repo-link { padding-left:14px; gap:4px; }
+      #motionToggle { gap:6px; }
+      .hero { background:#f9e8d0; }
+      .hero-content { height:auto; padding:28px 0 clamp(265px,56vw,330px); justify-content:flex-start; }
+      .scene { inset:auto calc(30vw - 204px) 0 auto; height:clamp(280px,60vw,360px); aspect-ratio:3; }
+      .landscape,.survey { mask-image:linear-gradient(transparent,#000 24%); }
+      .landscape { transform:translateY(calc(var(--distance,0px) * .55)); }
+      .survey { transform:translateY(calc(var(--marks,0px) * .55)); }
+      .hero p { margin:15px 0 18px; max-width:24em; font-size:15px; }
+      h1 { font-size:clamp(44px,12.7vw,68px); }
+      .model-picker select { font-size:14px; min-height:44px; padding:12px 38px 12px 42px; }
+      .model-picker .icon { left:12px; }
+      .model-picker .chevron { left:auto; right:12px; }
+      .stats { grid-template-columns:1fr 1fr; gap:0; padding:4px 0; }
+      .stat,.stat:first-child { border:0; padding:14px 0; gap:11px; }
+      .stat:nth-child(-n+2) { border-bottom:1px solid #f2ead433; }
+      .stat:nth-child(even) { padding-left:12px; }
+      .stat-label { letter-spacing:.015em; }
+      .stat-value { font-size:23px; }
+      .stat-value small { display:block; font-size:11px; margin:3px 0 0; }
+      .tabs { gap:0; margin-bottom:16px; }
+      .tab { flex-direction:column; gap:4px; padding:11px 0; font-size:12px; min-width:44px; }
+      .tab .short { display:inline; }
+      .tab .long { display:none; }
+      .panel-heading,.toolbar,.transport,.lab-content { padding:16px; }
+      .transport-meta { gap:8px; }
+      .transport-buttons { flex-wrap:wrap; }
+      .toolbar { gap:12px; }
+      .legend { gap:9px; }
+      .pkm-fact strong { font-size:14px; overflow-wrap:anywhere; }
+      .insight-grid { grid-template-columns:1fr; gap:0; }
+      .insight { padding:18px 0; }
+      .view-intro { align-items:start; flex-direction:column; }
+      .view-intro h2 { font-size:25px; }
+      .block-step { padding:14px 12px; gap:10px; }
+      .step-copy { min-width:0; }
+      .step-copy small { overflow-wrap:anywhere; }
+      .step-num { padding-right:9px; }
+      .attention-viz { grid-template-columns:1fr; gap:16px; padding:0 18px 20px; }
+      .attention-controls { padding:20px 18px 8px; }
+      .budget-summary { padding:20px; gap:14px; }
+      .budget-big { font-size:26px; }
+      .budget-chart { padding:20px 16px; }
+      .budget-table td:first-child { padding-right:8px; }
+      .pkm-viz { grid-template-columns:1fr; padding:18px; }
+      .pkm-flow { grid-template-columns:repeat(2,minmax(0,1fr)); padding:18px; }
+      .pkm-controls { padding:18px; }
+      .pkm-empty { padding:24px; }
+      .configuration-copy { gap:4px; }
+    }
+    @media (max-width:560px) {
+      .rope-layout { grid-template-columns:1fr; gap:18px; padding:20px; }
+      .rope-controls { grid-column:auto; }
+    }
+    @media (max-width:430px) {
+      .brand { font-size:16px; gap:6px; }
+      .tab { font-size:11px; }
+      .brand-mark { width:29px; }
+      .top-actions { gap:8px; font-size:12px; }
+      .repo-link { padding-left:8px; }
+      .stat,.stat:first-child { gap:7px; }
+      .stat svg { width:22px; }
+      .budget-summary { grid-template-columns:1fr; }
+      .table-select { text-align:left; overflow-wrap:anywhere; }
+    }
   </style>
 </head>
-<body>
+<body class="starting">
   <svg class="icon-defs" aria-hidden="true"><defs>
     <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
@@ -284,37 +432,61 @@
     <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-8 7 8 7M6 5v14"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
-    <symbol id="i-motion" viewBox="0 0 24 24"><path d="m3 12 4-7 5 14 5-14 4 7"/></symbol>
     <symbol id="i-branch" viewBox="0 0 24 24"><path d="M7 5v14m0-9h6a4 4 0 0 0 4-4V5"/><circle cx="7" cy="3" r="2"/><circle cx="7" cy="21" r="2"/><circle cx="17" cy="3" r="2"/></symbol>
   </defs></svg>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg></span>Parameter Golf<span class="brand-divider"></span><span class="brand-sub">Architecture explorer</span></div>
-      <div class="top-actions">
-        <span class="source-badge"><span class="status-dot"></span><span id="sourceBadge"></span></span>
-        <a class="repo-link" id="repository" href="https://github.com/robertrittmuller/parameter-golf" target="_blank" rel="noopener noreferrer" aria-label="View Parameter Golf on GitHub">GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-        <button class="quiet-button" id="motionToggle" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-motion"/></svg><span>Motion on</span></button>
+  <header class="shell topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 46 36" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true">
+        <g transform="skewX(-20)"><ellipse cx="20" cy="18" rx="10" ry="15"/><ellipse cx="29" cy="18" rx="10" ry="15"/><ellipse cx="38" cy="18" rx="10" ry="15"/></g>
+      </svg>
+      Parameter Golf<span class="source-badge" id="sourceBadge"></span>
+    </div>
+    <div class="top-actions">
+      <button id="motionToggle" aria-pressed="true">Motion<span class="switch" aria-hidden="true"></span></button>
+      <a class="repo-link" id="repository" href="https://github.com/robertrittmuller/parameter-golf" target="_blank" rel="noopener noreferrer" aria-label="View Parameter Golf on GitHub">GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="hero" aria-labelledby="explorerTitle">
+      <div class="scene" aria-hidden="true">
+        <div class="landscape"><img width="2172" height="724" src="data:image/webp;base64,__STATION_WEBP__" alt=""></div>
+        <svg class="survey" viewBox="0 0 2172 724" fill="none" stroke="currentColor" preserveAspectRatio="none">
+          <g transform="translate(1646 323)">
+            <path class="orbit" pathLength="1" d="M-274 71 A283 283 0 0 1 274 -71" opacity=".5" stroke-width="1.4"/>
+            <path class="register" d="M-302 0h37M265 0h37M0 -295v24M-208 -208l16 16M208 -208l-16 16" stroke-width="2"/>
+            <circle class="register" r="296" stroke-dasharray="1 13" stroke-width="5" opacity=".52"/>
+          </g>
+          <g class="register annotation" transform="translate(1055 270)">
+            <path d="M0 0H198l135 135h73" stroke-width="1.6"/>
+            <circle cx="406" cy="135" r="6" fill="#fff4d7" stroke-width="2"/>
+            <text id="moduleCopy" y="-16" stroke="none" fill="currentColor" font-family="monospace" font-size="20" letter-spacing="2"></text>
+          </g>
+        </svg>
       </div>
-    </header>
-    <main>
-    <section class="hero">
-      <div><div class="eyebrow" id="modelEyebrow">Inside the language model</div><h1>Small model.<br><span>Deep connections.</span></h1><p>Trace the journey from a token to a prediction. Explore attention, residual streams, and skip connections. The PyTorch model also supports optional product-key memory.</p></div>
-      <div class="hero-module" aria-hidden="true"><svg class="chip-graphic" viewBox="0 0 106 112"><defs><radialGradient id="chipGlow"><stop stop-color="#7de8c1" stop-opacity=".16"/><stop offset="1" stop-color="#7de8c1" stop-opacity="0"/></radialGradient></defs><circle cx="53" cy="56" r="57" fill="url(#chipGlow)"/><g class="orbit" fill="none" stroke="currentColor" stroke-opacity=".25"><circle cx="53" cy="56" r="49" stroke-dasharray="2 9"/><circle cx="53" cy="7" r="2" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-opacity=".65"><path d="m53 25 27 15v31L53 87 26 71V40Z"/><path d="m26 40 27 16 27-16M53 56v31"/><path d="m53 35 17 10v20L53 75 36 65V45Z" stroke-opacity=".35"/></g><circle cx="53" cy="56" r="3" fill="currentColor"/></svg><div class="module-copy" id="moduleCopy"></div></div>
+      <div class="shell hero-content">
+        <h1 id="explorerTitle"><span>Architecture</span> <span>Explorer</span></h1>
+        <p>Follow a token through the transformer, from its first embedding to the next prediction.</p>
+        <label class="model-picker">
+          <svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg>
+          <select id="modelSelect" aria-label="Model configuration" aria-describedby="configurationNote"></select>
+          <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+        </label>
+      </div>
     </section>
-    <section class="configuration" aria-label="Model configuration"><label class="model-picker" for="modelSelect">Model configuration<select id="modelSelect"></select></label><div class="configuration-copy" aria-live="polite"><strong id="configurationTitle"></strong><p id="configurationNote"></p></div></section>
-    <div class="stats" id="stats" aria-label="Selected model configuration"></div>
+    <div class="readout"><div class="shell stats" id="stats" aria-label="Selected model configuration"></div></div>
+    <div class="shell">
     <nav class="tabs" role="tablist" aria-label="Architecture views">
-      <button class="tab" id="tab-overview" role="tab" aria-selected="true" aria-controls="view-overview" data-view="overview"><span>01</span>Model overview</button>
-      <button class="tab" id="tab-block" role="tab" aria-selected="false" aria-controls="view-block" data-view="block" tabindex="-1"><span>02</span>Inside a block</button>
-      <button class="tab" id="tab-attention" role="tab" aria-selected="false" aria-controls="view-attention" data-view="attention" tabindex="-1"><span>03</span>Attention lab</button>
-      <button class="tab" id="tab-budget" role="tab" aria-selected="false" aria-controls="view-budget" data-view="budget" tabindex="-1"><span>04</span>Parameter budget</button>
-      <button class="tab" id="tab-pkm" role="tab" aria-selected="false" aria-controls="view-pkm" data-view="pkm" tabindex="-1"><span>05</span>PKM lab</button>
+      <button class="tab" id="tab-overview" role="tab" aria-selected="true" aria-controls="view-overview" data-view="overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span class="long">Model overview</span><span class="short">Overview</span></button>
+      <button class="tab" id="tab-block" role="tab" aria-selected="false" aria-controls="view-block" data-view="block" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7 12 2l9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10"/></svg><span class="long">Inside a block</span><span class="short">Block</span></button>
+      <button class="tab" id="tab-attention" role="tab" aria-selected="false" aria-controls="view-attention" data-view="attention" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m7 11 9-5m-9 7 9 5M18 8v8"/></svg><span class="long">Attention lab</span><span class="short">Attention</span></button>
+      <button class="tab" id="tab-budget" role="tab" aria-selected="false" aria-controls="view-budget" data-view="budget" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10h3v11zm7 0V3h3v18zm7 0v-7h3v7z"/></svg><span class="long">Parameter budget</span><span class="short">Budget</span></button>
+      <button class="tab" id="tab-pkm" role="tab" aria-selected="false" aria-controls="view-pkm" data-view="pkm" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3.5"/><path d="M3 5v14a9 3.5 0 0 0 18 0V5M3 12a9 3.5 0 0 0 18 0"/></svg><span class="long">PKM lab</span><span class="short">PKM</span></button>
     </nav>
 
     <section id="view-overview" role="tabpanel" aria-labelledby="tab-overview">
       <div class="workspace">
         <div class="panel">
-          <div class="panel-heading"><div><h2>Follow the forward pass</h2><p>A folded view of the sequential transformer stack</p></div><span class="run-status" id="runStatus"><span class="status-dot"></span>READY TO TRACE</span></div>
+          <div class="panel-heading"><div><h2>Follow the forward pass</h2><p>Select a layer to inspect its inputs, outputs and weights.</p></div><span class="run-status" id="runStatus"><span class="status-dot"></span>READY TO TRACE</span></div>
           <div class="toolbar"><div class="toggle-group"><button class="toggle" id="skipToggle" aria-pressed="true">Skip paths</button><button class="toggle" id="residualToggle" aria-pressed="false">x₀ route</button></div><div class="legend"><span><i></i>Encoder</span><span class="decoder"><i></i>Decoder</span></div></div>
           <div class="diagram-surface" id="diagramSurface"><svg id="topology" role="group" aria-label="Interactive model topology. Select a layer to inspect it."></svg></div>
           <div class="memory-monitor" id="skipMemory" aria-label="Saved skip states"></div>
@@ -323,29 +495,29 @@
             <div class="scrubber-row"><span>INPUT</span><input type="range" id="scrubber" min="0" value="0" aria-label="Forward pass stage"><span>OUTPUT</span></div><p class="trace-caption" id="traceCaption" aria-live="polite"></p>
           </div>
         </div>
-        <aside class="panel inspector"><div class="panel-heading"><h2>Layer inspector</h2><span class="tag">CLICK TO EXPLORE</span></div><div class="inspector-body" id="inspector" aria-live="polite"></div></aside>
+        <aside class="panel inspector"><div class="panel-heading"><h2>Layer inspector</h2><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg></div><div class="inspector-body" id="inspector" aria-live="polite"></div></aside>
       </div>
       <div class="insight-grid" id="insights"></div>
     </section>
 
     <section id="view-block" role="tabpanel" aria-labelledby="tab-block" hidden>
       <div class="view-intro"><div><h2 id="blockIntroTitle">Inside the transformer cell.</h2><p id="blockIntroText"></p></div><label>Inspect<select id="blockSelect" aria-label="Select transformer block"></select></label></div>
-      <div class="workspace"><div class="panel"><div class="panel-heading"><div><h2 id="blockTitle">Transformer cell</h2><p>Select an operation to see what changes</p></div><button class="quiet-button" id="blockPlay"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Animate block</span></button></div><div class="lab-content"><div class="block-steps" id="blockSteps"></div><p class="residual-note"><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg><span>After the initial mix, each branch adds a scaled update to the stream. Its width stays at the model dimension.</span></p></div></div><aside class="panel inspector"><div class="panel-heading"><h2>Operation detail</h2><span class="tag mint" id="operationCount">01 / 06</span></div><div class="inspector-body" id="blockInspector" aria-live="polite"></div></aside></div>
+      <div class="workspace"><div class="panel"><div class="panel-heading"><div><h2 id="blockTitle">Transformer cell</h2><p>Select an operation to see what changes</p></div><button class="quiet-button" id="blockPlay"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Animate block</span></button></div><div class="lab-content"><div class="block-steps" id="blockSteps"></div><p class="residual-note"><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg><span>After the initial mix, each branch adds a scaled update to the stream. Its width stays at the model dimension.</span></p></div></div><aside class="panel inspector"><div class="panel-heading"><h2>Operation detail</h2><span class="tag active" id="operationCount">01 / 06</span></div><div class="inspector-body" id="blockInspector" aria-live="polite"></div></aside></div>
     </section>
 
     <section id="view-attention" role="tabpanel" aria-labelledby="tab-attention" hidden>
       <div class="view-intro"><div><h2>Context, one connection at a time.</h2><p>Select a query token and head. See how it attends to itself and earlier tokens, and how grouped-query attention shares keys and values.</p></div><span class="tag">ILLUSTRATIVE SCORES</span></div>
-      <div class="attention-layout"><div class="panel"><div class="panel-heading"><div><h2>Causal attention</h2><p>Rows are queries · columns are keys · future positions are masked</p></div><span class="tag mint" id="queryBadge"></span></div><div class="attention-controls"><div class="control-label"><span>QUERY POSITION</span><span>Example sequence, not tokenizer output</span></div><div class="tokens" id="attentionTokens"></div></div><div class="attention-viz"><div><h3 class="viz-title">Who can attend to whom?</h3><div class="heatmap" id="heatmap" role="group" aria-label="Causal attention matrix"></div><div class="heat-axis" id="heatAxis"></div><p class="viz-footnote">Brighter cells carry more weight. Striped cells represent positions in the future.</p></div><div><h3 class="viz-title" id="weightsTitle">Selected query’s attention</h3><div class="weight-list" id="attentionWeights"></div><label class="range-label" for="temperature"><span>Score temperature</span><output id="temperatureValue">1.0</output></label><input id="temperature" type="range" min="0.2" max="2" step="0.1" value="1"><p class="viz-footnote">Lower values concentrate the distribution. Higher values spread it out. This control only changes the example scores.</p></div></div></div><aside class="panel inspector"><div class="panel-heading"><h2>Grouped-query heads</h2><span class="tag" id="headRatio"></span></div><div class="inspector-body"><div class="kicker">Choose a query head</div><div class="head-grid" id="heads"></div><svg class="head-routing" id="headRouting" role="img" aria-label="Query heads share key and value heads"></svg><p class="description" id="headDescription" aria-live="polite"></p><div class="detail-row"><span>Head dimension</span><strong id="headDim"></strong></div><div class="detail-row"><span>Q projection width</span><strong id="qWidth"></strong></div><div class="detail-row"><span>K / V projection width</span><strong id="kvWidth"></strong></div><div class="code" id="attentionCode"></div><p class="callout">Q and K are RMS-normalized, rotated with <strong>RoPE</strong>, and Q is scaled by a learned per-head gain before causal attention.</p><div class="source-line" id="attentionSource"></div></div></aside></div>
-      <div class="panel rope-panel"><div class="panel-heading"><div><h2>RoPE / position becomes rotation</h2><p>Move a token through the sequence and watch a pair of coordinates rotate</p></div><span class="tag">ROTARY POSITION EMBEDDING</span></div><div class="rope-layout"><svg class="rope-diagram" viewBox="0 0 176 176" role="img" aria-label="An illustrative coordinate pair rotated by token position"><circle cx="88" cy="88" r="64" fill="none" stroke="#304153"/><path d="M16 88h144M88 16v144" stroke="#263140"/><path d="M88 88h64" stroke="#7de8c14d" stroke-dasharray="3 4"/><g id="ropeVector" class="rope-vector"><path d="M88 88h64m-8-5 8 5-8 5" fill="none" stroke="#7de8c1" stroke-width="2"/><circle cx="152" cy="88" r="4" fill="#7de8c1"/></g><circle cx="88" cy="88" r="3" fill="#7de8c1"/><text x="156" y="103" fill="#73869c" font-size="10" font-family="monospace">x</text><text x="97" y="22" fill="#73869c" font-size="10" font-family="monospace">y</text></svg><div class="rope-copy"><h3>Direction carries position.</h3><p>RoPE rotates pairs of Q and K coordinates. Different coordinate pairs rotate at different frequencies. Attention’s dot products can then depend on the relative positions of tokens.</p><p class="viz-footnote">The dotted line shows the original direction. The mint vector keeps the same length.</p><p id="ropeDirection"></p><div class="source-line" id="ropeSource"></div></div><div class="rope-controls"><label class="range-label" for="ropePosition"><span>Token position</span><output id="ropePositionValue"></output></label><input id="ropePosition" type="range" min="0" value="3"><label class="select-row">Pair index i<select id="ropePair"></select></label><div class="code" id="ropeFormula" aria-live="polite"></div></div></div></div>
+      <div class="attention-layout"><div class="panel"><div class="panel-heading"><div><h2>Causal attention</h2><p>Rows are queries · columns are keys · future positions are masked</p></div><span class="tag active" id="queryBadge"></span></div><div class="attention-controls"><div class="control-label"><span>QUERY POSITION</span><span>Example sequence, not tokenizer output</span></div><div class="tokens" id="attentionTokens"></div></div><div class="attention-viz"><div><h3 class="viz-title">Who can attend to whom?</h3><div class="heatmap" id="heatmap" role="group" aria-label="Causal attention matrix"></div><div class="heat-axis" id="heatAxis"></div><p class="viz-footnote">Brighter cells carry more weight. Striped cells represent positions in the future.</p></div><div><h3 class="viz-title" id="weightsTitle">Selected query’s attention</h3><div class="weight-list" id="attentionWeights"></div><label class="range-label" for="temperature"><span>Score temperature</span><output id="temperatureValue">1.0</output></label><input id="temperature" type="range" min="0.2" max="2" step="0.1" value="1"><p class="viz-footnote">Lower values concentrate the distribution. Higher values spread it out. This control only changes the example scores.</p></div></div></div><aside class="panel inspector"><div class="panel-heading"><h2>Grouped-query heads</h2><span class="tag" id="headRatio"></span></div><div class="inspector-body"><div class="stage-name">Choose a query head</div><div class="head-grid" id="heads"></div><svg class="head-routing" id="headRouting" role="img" aria-label="Query heads share key and value heads"></svg><p class="description" id="headDescription" aria-live="polite"></p><div class="detail-row"><span>Head dimension</span><strong id="headDim"></strong></div><div class="detail-row"><span>Q projection width</span><strong id="qWidth"></strong></div><div class="detail-row"><span>K / V projection width</span><strong id="kvWidth"></strong></div><div class="code" id="attentionCode"></div><p class="callout">Q and K are RMS-normalized, rotated with <strong>RoPE</strong>, and Q is scaled by a learned per-head gain before causal attention.</p><div class="source-line" id="attentionSource"></div></div></aside></div>
+      <div class="panel rope-panel"><div class="panel-heading"><div><h2>RoPE / position becomes rotation</h2><p>Move a token through the sequence and watch a pair of coordinates rotate</p></div><span class="tag">ROTARY POSITION EMBEDDING</span></div><div class="rope-layout"><svg class="rope-diagram" viewBox="0 0 176 176" role="img" aria-label="An illustrative coordinate pair rotated by token position"><circle cx="88" cy="88" r="64" fill="none" stroke="#a4a99c"/><path d="M16 88h144M88 16v144" stroke="#b5b6aa"/><path d="M88 88h64" stroke="#b641184d" stroke-dasharray="3 4"/><g id="ropeVector" class="rope-vector"><path d="M88 88h64m-8-5 8 5-8 5" fill="none" stroke="#b64118" stroke-width="2"/><circle cx="152" cy="88" r="4" fill="#b64118"/></g><circle cx="88" cy="88" r="3" fill="#b64118"/><text x="156" y="103" fill="#5e665e" font-size="11" font-family="monospace">x</text><text x="97" y="22" fill="#5e665e" font-size="11" font-family="monospace">y</text></svg><div class="rope-copy"><h3>Direction carries position.</h3><p>RoPE rotates pairs of Q and K coordinates. Different coordinate pairs rotate at different frequencies. Attention’s dot products can then depend on the relative positions of tokens.</p><p class="viz-footnote">The dotted line shows the original direction. The orange vector keeps the same length as it rotates.</p><p id="ropeDirection"></p><div class="source-line" id="ropeSource"></div></div><div class="rope-controls"><label class="range-label" for="ropePosition"><span>Token position</span><output id="ropePositionValue"></output></label><input id="ropePosition" type="range" min="0" value="3"><label class="select-row">Pair index i<select id="ropePair"></select></label><div class="code" id="ropeFormula" aria-live="polite"></div></div></div></div>
     </section>
 
     <section id="view-budget" role="tabpanel" aria-labelledby="tab-budget" hidden>
       <div class="view-intro"><div><h2>Where do the parameters go?</h2><p>Adjust a hypothetical configuration. Watch depth, width, and MLP expansion change the model’s parameter footprint.</p></div><span class="tag">WHAT-IF CONFIGURATION</span></div>
-      <div class="budget-grid"><div class="panel"><div class="panel-heading"><h2>Architecture controls</h2></div><div class="budget-controls"><label class="range-label" for="budgetDepth"><span>Transformer blocks</span><output id="depthValue"></output></label><input id="budgetDepth" type="range" min="2" max="16" step="1"><label class="range-label" for="budgetWidth"><span>Model width</span><output id="widthValue"></output></label><input id="budgetWidth" type="range" min="128" max="1024" step="128"><label class="range-label" for="budgetMlp"><span>MLP expansion</span><output id="mlpValue"></output></label><input id="budgetMlp" type="range" min="1" max="6" step="1"><label class="select-row">Ideal bits per weight<select id="precision"><option value="32">FP32</option><option value="16">FP16</option><option value="8" selected>8 bits</option><option value="6">6 bits (ideal)</option><option value="4">4 bits (ideal)</option></select></label><button class="quiet-button full-button" id="budgetReset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Restore configuration</button><p class="viz-footnote" id="budgetFixed"></p></div></div><div class="panel"><div class="budget-summary"><div><div class="kicker">Total parameters</div><div class="budget-big" id="budgetTotal"></div><p id="budgetDelta"></p></div><div><div class="kicker">Ideal uniform storage</div><div class="budget-big" id="budgetBytes"></div><p id="budgetPrecisionNote"></p></div></div><div class="budget-chart"><div class="control-label"><span>PARAMETER ALLOCATION</span><span id="budgetSplit"></span></div><div class="stacked" id="budgetStack" role="group" aria-label="Select a parameter category"></div><table class="budget-table"><thead><tr><th>Component</th><th>Parameters</th><th>Share</th></tr></thead><tbody id="budgetTable"></tbody></table><div class="budget-note" id="budgetNote" aria-live="polite"></div><p class="viz-footnote">Weight estimates assume uniform storage and exclude scales, metadata, compression, and runtime activations. The exported challenge artifact uses its own storage scheme; this is not a prediction of its file size.</p></div></div></div>
+      <div class="budget-grid"><div class="panel"><div class="panel-heading"><h2>Architecture controls</h2></div><div class="budget-controls"><label class="range-label" for="budgetDepth"><span>Transformer blocks</span><output id="depthValue"></output></label><input id="budgetDepth" type="range" min="2" max="16" step="1"><label class="range-label" for="budgetWidth"><span>Model width</span><output id="widthValue"></output></label><input id="budgetWidth" type="range" min="128" max="1024" step="128"><label class="range-label" for="budgetMlp"><span>MLP expansion</span><output id="mlpValue"></output></label><input id="budgetMlp" type="range" min="1" max="6" step="1"><label class="select-row">Ideal bits per weight<select id="precision"><option value="32">FP32</option><option value="16">FP16</option><option value="8" selected>8 bits</option><option value="6">6 bits (ideal)</option><option value="4">4 bits (ideal)</option></select></label><button class="quiet-button full-button" id="budgetReset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Restore configuration</button><p class="viz-footnote" id="budgetFixed"></p></div></div><div class="panel"><div class="budget-summary"><div><div class="stage-name">Total parameters</div><div class="budget-big" id="budgetTotal"></div><p id="budgetDelta"></p></div><div><div class="stage-name">Ideal uniform storage</div><div class="budget-big" id="budgetBytes"></div><p id="budgetPrecisionNote"></p></div></div><div class="budget-chart"><div class="control-label"><span>PARAMETER ALLOCATION</span><span id="budgetSplit"></span></div><div class="stacked" id="budgetStack" role="group" aria-label="Select a parameter category"></div><table class="budget-table"><thead><tr><th>Component</th><th>Parameters</th><th>Share</th></tr></thead><tbody id="budgetTable"></tbody></table><div class="budget-note" id="budgetNote" aria-live="polite"></div><p class="viz-footnote">Weight estimates assume uniform storage and exclude scales, metadata, compression, and runtime activations. The exported challenge artifact uses its own storage scheme; this is not a prediction of its file size.</p></div></div></div>
     </section>
     <section id="view-pkm" role="tabpanel" aria-labelledby="tab-pkm" hidden>
       <div class="view-intro"><div><h2>Memory, one lookup at a time.</h2><p>Follow the two subkey scores into a full product-key grid, then watch top-k retrieval turn selected rows into a residual update.</p></div><span class="tag">ILLUSTRATIVE RETRIEVAL</span></div>
-      <div class="panel pkm-empty" id="pkmUnavailable"><div class="kicker">Configuration detail</div><h3>This configuration has no memory branch.</h3><p id="pkmUnavailableText"></p><button class="primary" id="loadPkm">Explore the PyTorch + PKM example <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      <div class="panel pkm-empty" id="pkmUnavailable"><h3>This configuration has no memory branch.</h3><p id="pkmUnavailableText"></p><button class="primary" id="loadPkm">Explore the PyTorch + PKM example <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
       <div id="pkmActive" hidden>
         <div class="pkm-layout">
           <div class="panel">
@@ -355,14 +527,17 @@
             <div class="pkm-viz"><div><h3 class="viz-title" id="pkmMatrixTitle"></h3><canvas class="pkm-grid" id="pkmGrid" width="512" height="512" role="img" aria-label="Illustrative full product-key score grid"></canvas><div class="subkey-label"><span>SUBKEY TABLE 1 / ROW SCORES</span><span id="pkmKeyCount"></span></div><div class="subkey-strip" id="pkmKeys1" aria-hidden="true"></div><div class="subkey-label"><span>SUBKEY TABLE 2 / COLUMN SCORES</span></div><div class="subkey-strip" id="pkmKeys2" aria-hidden="true"></div><p class="viz-footnote" id="pkmGridNote"></p></div><div><h3 class="viz-title" id="pkmRowsTitle"></h3><div class="pkm-row-list" id="pkmRows" aria-label="Selected memory rows and softmax weights"></div><p class="viz-footnote">Scores are illustrative. Changing the token changes the example queries; positive query gain changes the softmax concentration while preserving score order.</p></div></div>
             <div class="pkm-facts" id="pkmFacts"></div>
           </div>
-          <aside class="panel inspector"><div class="panel-heading"><h2>Retrieval detail</h2><span class="tag mint" id="pkmPhaseCount"></span></div><div class="inspector-body" id="pkmInspector" aria-live="polite"></div></aside>
+          <aside class="panel inspector"><div class="panel-heading"><h2>Retrieval detail</h2><span class="tag active" id="pkmPhaseCount"></span></div><div class="inspector-body" id="pkmInspector" aria-live="polite"></div></aside>
         </div>
         <div class="panel implementation-notes"><div class="panel-heading"><h2>What the exporter stores</h2><span class="tag">SOURCE EXPORT DEFAULTS</span></div><div class="lab-content" id="pkmExport"></div></div>
       </div>
     </section>
-    </main>
-    <footer><span>PARAMETER GOLF / MODEL ANATOMY</span><span id="footerSource"></span><span>Interactive schematic · no model execution</span></footer>
-  </div>
+    <div class="configuration-copy" aria-live="polite">
+      <strong id="configurationTitle"></strong><p id="configurationNote"></p>
+    </div>
+    </div>
+  </main>
+    <footer class="shell"><span>PARAMETER GOLF / MODEL ANATOMY</span><span id="footerSource"></span><span>Interactive schematic · no model execution</span></footer>
   <script>
     "use strict";
     const explorer = __EXPLORER_JSON__;
@@ -402,8 +577,7 @@
     }
     function renderConfiguration() {
       $("sourceBadge").textContent=variant.source_name;
-      $("modelEyebrow").textContent=`Inside the ${variant.framework}${hasMemory()?" + PKM":""} language model`;
-      $("moduleCopy").innerHTML=`<strong>${variant.framework.toUpperCase()} / GPT</strong>CAUSAL TRANSFORMER<br><span>${isTorch()?"CUDA training":"Apple Silicon native"}</span><br>${hasMemory()?"PRODUCT-KEY MEMORY":"WEIGHTED SKIPS"}`;
+      $("moduleCopy").textContent=variant.framework.toUpperCase()+(hasMemory()?" + PKM":" / GPT");
       const override=isTorch()&&derived.pkm_effective_start!==derived.pkm_source_default_start;
       $("configurationTitle").textContent=hasMemory()?`Memory enabled in ${derived.pkm_branch_count} ${derived.pkm_branch_count===1?"block":"blocks"}`:`${variant.framework} / ${override?"PKM override":"source defaults"}`;
       $("configurationNote").textContent=isTorch()
@@ -413,18 +587,26 @@
       $("blockIntroText").textContent="Each block learns how much of the initial state to mix into its input. Causal attention gathers context, then a squared-ReLU MLP transforms each token."+(hasMemory()?" Selected blocks also add a normalized PKM residual after the MLP residual.":"");
     }
     function renderStats() {
-      $("stats").innerHTML = [
-        ["Trainable parameters",compact(derived.total_params),"total"],
-        ["Transformer depth",cfg.num_layers,`${derived.num_encoder_layers} enc / ${derived.num_decoder_layers} dec`],
-        ["Residual stream width",cfg.model_dim,"dimensions"],
-        ["Grouped-query attention",`${cfg.num_heads} : ${cfg.num_kv_heads}`,"Q / KV heads"]
-      ].map(([label,value,unit]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}<small>${unit}</small></div></div>`).join("");
+      const metrics = [
+        ["Trainable parameters","Parameters",compact(derived.total_params),"total",
+          '<path d="M24 3 43 13.5v21L24 45 5 34.5v-21ZM5 13.5 24 24l19-10.5M24 24v21M14.5 8.25l19 10.5v21m-19 0v-21l19-10.5M5 24l19 10.5L43 24"/>'],
+        ["Transformer depth","Depth",cfg.num_layers,`${derived.num_encoder_layers} enc / ${derived.num_decoder_layers} dec`,
+          '<path d="M2 15 24 4l22 11-22 11ZM2 22l22 11 22-11M2 29l22 11 22-11M2 36l22 11 22-11"/>'],
+        ["Residual width","Width",cfg.model_dim,"dimensions",
+          '<path d="M4 18v12m5-18v24m5-28v32m5-36v40m5-38v36m5-32v28m5-25v22m5-19v16m5-12v8"/>'],
+        ["Grouped attention","Attention",cfg.num_heads+" : "+cfg.num_kv_heads,"Q / KV heads",
+          '<ellipse cx="24" cy="24" rx="22" ry="9"/><ellipse cx="24" cy="24" rx="22" ry="9" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="22" ry="9" transform="rotate(120 24 24)"/><circle cx="24" cy="24" r="2" fill="currentColor"/>']
+      ];
+      $("stats").innerHTML = metrics.map(([label,shortLabel,value,unit,drawing]) =>
+        `<div class="stat"><svg viewBox="0 0 48 48" aria-hidden="true">${drawing}</svg>
+          <div><div class="stat-label"><span class="long">${label}</span><span class="short" aria-hidden="true">${shortLabel}</span></div><div class="stat-value">${value}<small>${unit}</small></div></div>
+        </div>`).join("");
       const insights = [
         ["Shortcuts through depth",`The first ${derived.num_encoder_layers} blocks save their states. The next ${derived.num_skip_weights} add them in reverse order using learned per-channel weights initialized to one.`],
         [cfg.tie_embeddings?"One matrix, two jobs":"Separate input and output weights",cfg.tie_embeddings?`A ${int(cfg.vocab_size)} × ${cfg.model_dim} embedding table turns token IDs into vectors, then becomes the output projection. No second vocabulary matrix is needed.`:`The embedding and output head each have ${int(components.embedding_params)} parameters. Both matrices count toward the total.`],
         [hasMemory()?"Capacity through retrieval":"Most weights live in the MLP",hasMemory()?`Each memory branch adds ${int(derived.pkm_params_per_branch)} parameters. It builds ${int(derived.pkm_slots_total)} scores per token, then gathers ${derived.pkm_top_k_effective} value rows.`:`${percent(components.mlp_params_per_block / components.per_block_params)} of each block’s parameters belong to its ${cfg.model_dim} → ${derived.hidden_dim} → ${cfg.model_dim} feature transformation.`]
       ];
-      $("insights").innerHTML=insights.map(([title,body],i) => `<article class="insight"><div class="insight-number">0${i+1} / ARCHITECTURE NOTE</div><h3>${title}</h3><p>${body}</p></article>`).join("");
+      $("insights").innerHTML=insights.map(([title,body]) => `<article class="insight"><h3>${title}</h3><p>${body}</p></article>`).join("");
       $("footerSource").textContent=`Source: ${variant.source_name} · ${int(cfg.train_seq_len)} context · ${int(cfg.vocab_size)} vocabulary`;
     }
 
@@ -436,7 +618,7 @@
         sequence.forEach((id,i) => positions.set(id,{x:left,y:48+i*85,w:nodeWidth,h:62}));
         return {positions,height:sequence.length*85+64,narrow};
       }
-      const left=50, nodeWidth=Math.min(220,(width-230)/2), right=width-50-nodeWidth;
+      const left=42, nodeWidth=Math.min(220,(width-232)/2), right=width-50-nodeWidth;
       positions.set("embedding",{x:left,y:50,w:nodeWidth,h:66});
       positions.set("output",{x:right,y:50,w:nodeWidth,h:66});
       const extra=derived.num_decoder_layers-derived.num_encoder_layers, start=150, gap=94;
@@ -463,7 +645,7 @@
       svgElement("feGaussianBlur",{stdDeviation:"3",result:"blur"},glow);
       const merge=svgElement("feMerge",{},glow); svgElement("feMergeNode",{in:"blur"},merge); svgElement("feMergeNode",{in:"SourceGraphic"},merge);
       const marker=svgElement("marker",{id:"arrowHead",viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:5,markerHeight:5,orient:"auto-start-reverse"},defs);
-      svgElement("path",{d:"M0 1L8 5L0 9",fill:"none",stroke:"#607b87","stroke-width":1.4},marker);
+      svgElement("path",{d:"M0 1L8 5L0 9",fill:"none",stroke:"#646c66","stroke-width":1.4},marker);
       const edges=svgElement("g",{},svg); edgeElements=new Map();
       sequence.slice(1).forEach((id,i) => {
         const path=svgElement("path",{d:connectionPath(nodePositions.get(sequence[i]),nodePositions.get(id),layout.narrow),class:"edge","marker-end":"url(#arrowHead)"},edges);
@@ -481,8 +663,8 @@
         const path=svgElement("path",{d,class:"skip-edge","data-for":block.id,"data-from":`block_${block.skip_from.global_index}`},skips);
         if (!layout.narrow) {
           const middle=(a.x+a.w+b.x)/2;
-          svgText(skips,middle,a.y+a.h/2-9,`skip ${block.skip_from.global_index+1} → ${block.global_index+1}`,"bridge-label",{"text-anchor":"middle",opacity:.55});
-          svgElement("circle",{cx:b.x-14,cy:b.y+b.h/2,r:7,fill:"#171d30",stroke:"#b3a1ff66","stroke-width":1},skips);
+          svgText(skips,middle,a.y+a.h/2-9,`skip ${block.skip_from.global_index+1} → ${block.global_index+1}`,"bridge-label",{"text-anchor":"middle",opacity:.95});
+          svgElement("circle",{cx:b.x-14,cy:b.y+b.h/2,r:7,fill:"#f2f1e7",stroke:"#26635f66","stroke-width":1},skips);
           svgText(skips,b.x-14,b.y+b.h/2+3,"+","bridge-label",{"text-anchor":"middle"});
         }
         path.dataset.kind="skip";
@@ -491,7 +673,7 @@
       if(cfg.tie_embeddings){
         const sharedPath=layout.narrow?`M${embedding.x+embedding.w},${embedding.y+embedding.h/2} L${width-14},${embedding.y+embedding.h/2} L${width-14},${output.y+output.h/2} L${output.x+output.w},${output.y+output.h/2}`:`M${embedding.x+embedding.w},${embedding.y+embedding.h/2} L${output.x},${output.y+output.h/2}`;
         svgElement("path",{id:"sharedWeights",d:sharedPath,class:"weight-share"},svg);
-        if(!layout.narrow)svgText(svg,width/2,embedding.y+embedding.h/2-9,"SHARED WEIGHTS · W / Wᵀ","weight-label",{"text-anchor":"middle"});
+        if(!layout.narrow)svgText(svg,width/2,embedding.y+embedding.h/2-9,width<720?"SHARED WEIGHTS":"SHARED WEIGHTS · W / Wᵀ","weight-label",{"text-anchor":"middle"});
       }
       svgElement("g",{id:"residualPaths"},svg);
       if (!layout.narrow) {
@@ -499,19 +681,19 @@
         svgText(svg,width-50,29,`PREDICTION / OUTPUT`,"diagram-label",{"text-anchor":"end"});
         if (derived.num_encoder_layers) {
           const first=nodePositions.get("block_0");
-          svgText(svg,50,first.y-17,`ENCODER · ${derived.num_encoder_layers} BLOCKS ↓`,"diagram-label");
+          svgText(svg,first.x+first.w/2+14,first.y-17,`ENCODER · ${derived.num_encoder_layers} BLOCKS`,"diagram-label");
         }
-        svgText(svg,width-50,layout.height-24,`DECODER · ${derived.num_decoder_layers} BLOCKS ↑`,"diagram-label",{"text-anchor":"end"});
-        svgText(svg,width/2,layout.height-23,"SEQUENTIAL PATH", "diagram-label",{"text-anchor":"middle"});
-      } else svgText(svg,width/2,25,"SEQUENTIAL DEPTH · SKIPS ON THE LEFT","diagram-label",{"text-anchor":"middle","letter-spacing":".5px"});
+        svgText(svg,width-50,layout.height-12,`DECODER · ${derived.num_decoder_layers} BLOCKS`,"diagram-label",{"text-anchor":"end"});
+        svgText(svg,width/2,layout.height-12,"SEQUENTIAL PATH", "diagram-label",{"text-anchor":"middle"});
+      } else svgText(svg,width/2,25,"SEQUENTIAL DEPTH · SKIPS AT LEFT","diagram-label",{"text-anchor":"middle","letter-spacing":".5px"});
       const nodes=svgElement("g",{},svg);
       sequence.forEach((id,i) => {
         const pos=nodePositions.get(id), block=architecture.blocks.find(b => b.id===id);
         const name=id==="embedding"?"Token embedding":id==="output"?"Output projection":block.label;
         const sub=id==="embedding"?`${cfg.vocab_size} × ${cfg.model_dim} · RMSNorm`:id==="output"?`Norm → ${cfg.tie_embeddings?"tied ":""}head → softcap`:`${block.stage} · ${compact(block.params)} params`;
         const group=svgElement("g",{class:`diagram-node ${block?.stage||"io"}${block?.pkm?" pkm":""}`,"data-id":id,role:"button",tabindex:0,"aria-label":`${name}. ${sub}.${block?.pkm?" Includes product-key memory.":""} Inspect this stage.`,"aria-pressed":"false",transform:`translate(${pos.x},${pos.y})`},nodes);
-        svgElement("rect",{class:"node-body",width:pos.w,height:pos.h,rx:7},group);
-        svgElement("rect",{x:0,y:12,width:2,height:pos.h-24,rx:1,fill:block?.stage==="decoder"?"#b3a1ff":"#7de8c1",opacity:.75},group);
+        svgElement("rect",{class:"node-body",width:pos.w,height:pos.h,rx:4},group);
+        svgElement("rect",{x:0,y:12,width:2,height:pos.h-24,rx:1,fill:block?.stage==="decoder"?"#26635f":"#b64118",opacity:.75},group);
         svgText(group,15,25,name,"node-name");
         svgText(group,15,44,sub,"node-sub");
         if(block?.pkm)svgText(group,pos.w-48,25,"+PKM","pkm-marker",{"text-anchor":"end"});
@@ -545,22 +727,22 @@
               : `M${origin.x},${origin.y+origin.h/2}`;
             const d=`${start} H${lane} V${target.y+target.h/2} H${target.x+(right?target.w:0)}`;
             svgElement("path",{d,class:"residual-edge"},residualPaths);
-            svgText(residualPaths,target.x+(right?target.w+8:-8),target.y+target.h/2-8,"x₀","bridge-label",{style:"fill:#7ab8fa","text-anchor":right?"start":"end"});
+            svgText(residualPaths,target.x+(right?target.w+8:-8),target.y+target.h/2-8,"x₀","bridge-label",{style:"fill:#315e79","text-anchor":right?"start":"end"});
           }
         }
       }
     }
     function renderInspector() {
       const id=sequence[state.step], block=architecture.blocks.find(b=>b.id===id);
-      let kicker,title,description,rows,code,note,source,extra="";
+      let stageLabel,title,description,rows,code,note,source,extra="";
       if(id==="embedding"){
-        kicker="01 / Token representation"; title="From IDs to vectors.";
+        stageLabel="01 / Token representation"; title="From IDs to vectors.";
         description=`Every token indexes a learned row in the embedding table. RMS normalization produces the initial residual state x₀, which remains available to every block.`;
         rows=detailRow("Input shape","B × T, token IDs")+detailRow("Output shape",`B × T × ${cfg.model_dim}`)+detailRow("Unique parameters",int(components.embedding_params));
         code="x = rms_norm(tok_emb(input_ids))\nx₀ = x";
         note=cfg.tie_embeddings?"<strong>Weight sharing.</strong> This same table is reused at the output. It is counted once in the model’s parameter total.":"<strong>Separate head.</strong> The output projection uses an additional learned matrix of the same size."; source="gpt";
       }else if(id==="output"){
-        kicker="Final / Next-token scores"; title="Back to vocabulary.";
+        stageLabel="Final / Next-token scores"; title="Back to vocabulary.";
         description=`The final residual stream is RMS-normalized, flattened across tokens, and projected through ${cfg.tie_embeddings?"the transposed embedding table":"a separate learned output matrix"}. A smooth tanh softcap bounds each vocabulary logit.`;
         rows=detailRow("Hidden shape",`B × T × ${cfg.model_dim}`)+detailRow("Logical logits",`(B × T) × ${cfg.vocab_size}`)+detailRow("Additional head weights",cfg.tie_embeddings?"0 · tied embedding":int(components.output_head_params))+detailRow("Loss entry point",isTorch()?"GPT.forward()":"GPT.loss()")+detailRow("Logit softcap",`±${cfg.logit_softcap}`);
         code=isTorch()
@@ -568,7 +750,7 @@
           : `# __call__ returns final_norm(x)\nh = self(input_ids).reshape(-1, ${cfg.model_dim})\nlogits = h @ tok_emb.weight.T\nlogits = softcap(logits)\nloss = cross_entropy(logits.astype(float32), targets.reshape(-1), reduction="mean")`;
         note=isTorch()?"<strong>PyTorch loss.</strong> GPT.forward() materializes the full vocabulary logit matrix and computes mean cross-entropy in fp32. There is no logit chunking option in this path.":`<strong>MLX loss.</strong> GPT.loss() computes mean cross-entropy in fp32. LOGIT_CHUNK_TOKENS defaults to ${cfg.logit_chunk_tokens}. If this limit is positive and smaller than B × T, MLX projects groups of tokens over the full vocabulary, sums their losses, then divides by B × T.`; source="loss";
       }else{
-        kicker=`${block.stage} / Layer ${block.global_index+1} of ${cfg.num_layers}`; title=block.label+". "+(block.stage==="encoder"?"Save context.":"Refine context.");
+        stageLabel=`${block.stage} / Layer ${block.global_index+1} of ${cfg.num_layers}`; title=block.label+". "+(block.stage==="encoder"?"Save context.":"Refine context.");
         description=block.stage==="encoder"?"Attention gathers earlier context. The MLP transforms each token’s features. The block’s resulting state is pushed onto the skip stack for a later decoder block.":block.skip_from?`${block.skip_from.label}’s saved state is added before this block, scaled by a learned vector. The block then applies the same attention and MLP transformations.`:"The skip stack is empty at this final decoder block. It still applies attention and an MLP, using its own learned residual controls.";
         if(block.pkm)description+=" After the MLP residual, a normalized product-key memory lookup adds a mem_scale-weighted residual. It searches the full slot grid before gathering the top-k value rows.";
         rows=detailRow("Residual shape",`B × T × ${cfg.model_dim}`)+detailRow("Parameters",int(block.params))+detailRow("Skip connection",block.skip_from?`${block.skip_from.label} → ${block.label}`:block.stage==="encoder"?"Save output state":"No skip remaining");
@@ -578,7 +760,7 @@
         const c=components;
         extra=`<div class="mini-bar"><span style="flex:${c.attention_params_per_block}"></span><span style="flex:${c.mlp_params_per_block}"></span><span style="flex:${c.control_params_per_block}"></span>${block.pkm?`<span style="flex:${derived.pkm_params_per_branch}"></span>`:""}</div><div class="mini-legend"><div><span>Attention</span><span>${percent(c.attention_params_per_block/block.params)}</span></div><div><span>MLP</span><span>${percent(c.mlp_params_per_block/block.params)}</span></div><div><span>Residual controls + Q gain</span><span>${int(c.control_params_per_block)}</span></div>${block.pkm?`<div><span>Product-key memory</span><span>${percent(derived.pkm_params_per_branch/block.params)}</span></div>`:""}</div><button class="primary full-button" id="inspectBlock">Explore this block ${icon("arrow")}</button>`;
       }
-      $("inspector").innerHTML=`<div class="kicker">${kicker}</div><h3>${title}</h3><p class="description">${description}</p>${rows}<div class="code">${escapeHtml(code)}</div>${extra}<p class="callout">${note}</p><div class="source-line">${sourceLine(source)}<br>B = batch · T = sequence length</div>`;
+      $("inspector").innerHTML=`<h3>${title}</h3><div class="stage-name">${stageLabel}</div><p class="description">${description}</p>${rows}<div class="code">${escapeHtml(code)}</div>${extra}<p class="callout">${note}</p><div class="source-line">${sourceLine(source)}<br>B = batch · T = sequence length</div>`;
       if(block) $("inspectBlock").addEventListener("click",()=>{state.block=block.global_index;state.operation=0;$("blockSelect").value=state.block;renderBlock();switchView("block");$("tab-block").focus();});
     }
     function updateTransport() {
@@ -604,9 +786,11 @@
       updateTopology();renderInspector();updateTransport();
     }
     function switchView(view) {
+      const returnToTop = view!==state.view && $("view-"+state.view).getBoundingClientRect().top < 0;
       state.view=view;state.playing=false;state.blockPlaying=false;state.pkmPlaying=false;state.progress=0;
       document.querySelectorAll(".tab").forEach(tab=>{const active=tab.dataset.view===view;tab.setAttribute("aria-selected",String(active));tab.tabIndex=active?0:-1;});
       ["overview","block","attention","budget","pkm"].forEach(name=>$("view-"+name).hidden=name!==view);
+      if(returnToTop)$("view-"+view).scrollIntoView({block:"start"});
       $("blockPlay").innerHTML=icon("play")+"<span>Animate block</span>";
       if(mainDot)mainDot.setAttribute("visibility","hidden");if(skipDot)skipDot.setAttribute("visibility","hidden");
       updateTransport(); if(view==="overview"){renderTopology();}if(view==="attention")renderAttention();if(view==="pkm")renderPkm();
@@ -641,9 +825,9 @@
       $("blockSteps").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{state.blockPlaying=false;state.operation=Number(button.dataset.operation);state.blockProgress=0;renderBlock();$("blockPlay").innerHTML=icon("play")+"<span>Animate block</span>";}));
       const op=ops[state.operation];
       $("operationCount").textContent=`${String(state.operation+1).padStart(2,"0")} / ${String(ops.length).padStart(2,"0")}`;
-      $("blockInspector").innerHTML=`<div class="kicker">Operation ${state.operation+1}</div><h3>${op.title}</h3><p class="description">${op.description}</p><div class="lab-demo" aria-label="Illustrative feature magnitudes; not measured model activations" id="activationDemo"></div>${detailRow("Feature dimensions",op.shape)}${detailRow("Block tensor",`B × T × ${cfg.model_dim}`)}<div class="code">${escapeHtml(op.code)}</div><p class="callout">${op.note}</p><div class="source-line">${sourceLine(op.source)}<br>Bars illustrate a transformation, not measured activations.</div>${state.operation===2?`<button class="primary full-button" id="openAttention">Explore attention ${icon("arrow")}</button>`:""}${state.operation>=6?`<button class="primary full-button" id="openPkm">Explore memory ${icon("arrow")}</button>`:""}`;
+      $("blockInspector").innerHTML=`<h3>${op.title}</h3><div class="stage-name">Operation ${state.operation+1}</div><p class="description">${op.description}</p><div class="lab-demo" aria-label="Illustrative feature magnitudes; not measured model activations" id="activationDemo"></div>${detailRow("Feature dimensions",op.shape)}${detailRow("Block tensor",`B × T × ${cfg.model_dim}`)}<div class="code">${escapeHtml(op.code)}</div><p class="callout">${op.note}</p><div class="source-line">${sourceLine(op.source)}<br>Bars illustrate a transformation, not measured activations.</div>${state.operation===2?`<button class="primary full-button" id="openAttention">Explore attention ${icon("arrow")}</button>`:""}${state.operation>=6?`<button class="primary full-button" id="openPkm">Explore memory ${icon("arrow")}</button>`:""}`;
       const count=state.operation===4?28:18;
-      for(let i=0;i<count;i++){const bar=document.createElement("span");bar.className="activation-bar";const base=Math.sin(i*1.71+state.operation*.8);bar.style.height=(state.operation===4?Math.max(3,Math.max(0,base)**2*80):12+Math.abs(base)*70)+"px";bar.style.opacity=String(.3+Math.abs(base)*.7);if(state.operation===2)bar.style.background="var(--violet)";$("activationDemo").appendChild(bar);}
+      for(let i=0;i<count;i++){const bar=document.createElement("span");bar.className="activation-bar";const base=Math.sin(i*1.71+state.operation*.8);bar.style.height=(state.operation===4?Math.max(3,Math.max(0,base)**2*80):12+Math.abs(base)*70)+"px";bar.style.opacity=String(.3+Math.abs(base)*.7);if(state.operation===2)bar.style.background="var(--teal)";$("activationDemo").appendChild(bar);}
       if(state.operation===4){
         const scalar=document.createElement("div");scalar.innerHTML=`<label class="range-label" for="mlpInput"><span>Try a feature value z</span><output id="mlpInputValue">${state.mlpFeature.toFixed(1)}</output></label><input id="mlpInput" type="range" min="-2" max="2" step="0.1" value="${state.mlpFeature}"><div class="detail-row"><span>ReLU²(z) = max(0, z)²</span><output id="mlpOutput" for="mlpInput" aria-live="polite">${(Math.max(0,state.mlpFeature)**2).toFixed(2)}</output></div>`;
         $("activationDemo").after(scalar);$("mlpInput").addEventListener("input",event=>{state.mlpFeature=Number(event.target.value);$("mlpInputValue").textContent=state.mlpFeature.toFixed(1);$("mlpOutput").textContent=(Math.max(0,state.mlpFeature)**2).toFixed(2);});
@@ -671,8 +855,8 @@
           cell.className=`heat-cell ${masked?"masked":""} ${row===state.query?"selected-row":""}`;
           cell.dataset.cell=`${row}-${col}`;
           cell.textContent=masked?"×":Math.round(weights[col]*100)+"";
-          if(!masked)cell.style.background=`color-mix(in srgb, #7de8c1 ${12+weights[col]*75}%, #111a25)`;
-          if(!masked&&weights[col]>.35)cell.style.color="#062b1b";
+          if(!masked)cell.style.background=`color-mix(in srgb, #b64118 ${6+weights[col]*94}%, #fff9eb)`;
+          if(!masked&&weights[col]>.72)cell.style.color="#fffaf1";
           cell.setAttribute("aria-label",`Query ${row+1} (${query}), key ${col+1} (${key}): ${masked?"future position, masked":percent(weights[col])+" illustrative weight"}. Select query ${row+1}.`);
           cell.addEventListener("click",()=>{state.query=row;renderAttention();}); heatmap.appendChild(cell);
         });
@@ -696,13 +880,13 @@
       const qSpace=w/cfg.num_heads,kvSpace=w/cfg.num_kv_heads,group=Math.floor(state.head/(cfg.num_heads/cfg.num_kv_heads));
       for(let i=0;i<cfg.num_heads;i++){
         const target=Math.floor(i/(cfg.num_heads/cfg.num_kv_heads)),x=(i+.5)*qSpace,tx=(target+.5)*kvSpace;
-        svgElement("path",{d:`M${x},22 C${x},50 ${tx},50 ${tx},79`,fill:"none",stroke:i===state.head?"#b3a1ff":"#304153","stroke-width":i===state.head?2:1},svg);
-        svgElement("circle",{cx:x,cy:16,r:9,fill:i===state.head?"#b3a1ff":"#202d3c"},svg);
-        svgText(svg,x,19,String(i+1),"node-sub",{"text-anchor":"middle",style:`fill:${i===state.head?"#0e1320":"#99a9bd"};font-size:8px`});
+        svgElement("path",{d:`M${x},22 C${x},50 ${tx},50 ${tx},79`,fill:"none",stroke:i===state.head?"#26635f":"#a4a99c","stroke-width":i===state.head?2:1},svg);
+        svgElement("circle",{cx:x,cy:16,r:9,fill:i===state.head?"#26635f":"#dbdcd1"},svg);
+        svgText(svg,x,19,String(i+1),"node-sub",{"text-anchor":"middle",style:`fill:${i===state.head?"#faf9ed":"#303831"}`});
       }
       for(let i=0;i<cfg.num_kv_heads;i++){
         const x=(i+.5)*kvSpace;
-        svgElement("rect",{x:x-24,y:79,width:48,height:25,rx:4,fill:i===group?"#292440":"#17222e",stroke:i===group?"#b3a1ff":"#304153"},svg);
+        svgElement("rect",{x:x-24,y:79,width:48,height:25,rx:4,fill:i===group?"#cce4d9":"#f0eee3",stroke:i===group?"#26635f":"#a4a99c"},svg);
         svgText(svg,x,95,"KV"+(i+1),"bridge-label",{"text-anchor":"middle"});
       }
     }
@@ -783,7 +967,7 @@
         ctx.fillStyle=`rgb(${Math.round(13+strength*82)},${Math.round(25+strength*136)},${Math.round(40+strength*176)})`;
         ctx.fillRect(item.col*cell,item.row*cell,Math.ceil(cell),Math.ceil(cell));
       }
-      if(state.pkmStep>=3){ctx.strokeStyle="#edf3fa";ctx.lineWidth=Math.max(1,cell*.14);for(const item of example.selected)ctx.strokeRect(item.col*cell+.5,item.row*cell+.5,Math.max(1,cell-1),Math.max(1,cell-1));}
+      if(state.pkmStep>=3){ctx.strokeStyle="#fffaf1";ctx.lineWidth=Math.max(1,cell*.14);for(const item of example.selected)ctx.strokeRect(item.col*cell+.5,item.row*cell+.5,Math.max(1,cell-1),Math.max(1,cell-1));}
       canvas.style.opacity=state.pkmStep<2?".3":"1";
       canvas.setAttribute("aria-label",`Illustrative full ${example.side} by ${example.side} product-key grid; ${state.pkmStep>=3?example.selected.length+" top-score cells outlined":"all slots scored"}. Not measured model outputs.`);
       $("pkmGridNote").textContent=state.pkmStep<2?"The product grid is shown dimmed until the two subkey score vectors are combined.":state.pkmStep<3?"Every slot is scored. Brighter cells have larger row-plus-column scores.":`White outlines mark the top ${example.selected.length} cells; only their value rows are gathered.`;
@@ -792,10 +976,10 @@
       $("pkmRows").innerHTML=example.selected.map((item,i)=>`<div class="pkm-row" data-memory-row="${item.index}" data-weight="${example.weights[i]}" style="opacity:${state.pkmStep<3?.25:1}"><span>#${item.index}</span><div class="weight-track"><div class="weight-fill" style="width:${state.pkmStep>=4?example.weights[i]*100:0}%"></div></div><span>${state.pkmStep>=4?(example.weights[i]*100).toFixed(1)+"%":"—"}</span></div>`).join("");
       $("pkmFacts").innerHTML=[[int(derived.pkm_slots_total),"scores per token"],[int(derived.pkm_slots_total*4)+" B","fp32 score grid per token"],[derived.pkm_top_k_effective,"value rows gathered per token"],[int(derived.pkm_params_per_branch),"parameters per memory branch"]].map(([value,label])=>`<div class="pkm-fact"><strong>${value}</strong><span>${label}</span></div>`).join("");
       $("pkmPhaseCount").textContent=`0${state.pkmStep+1} / 06`;
-      $("pkmInspector").innerHTML=`<div class="kicker">Retrieval / phase ${state.pkmStep+1}</div><h3>${phase.title}</h3><p class="description">${phase.description}</p><div class="code">${escapeHtml(phase.code)}</div><p class="callout">${phase.note}</p>${detailRow("Active memory branches",derived.pkm_branch_count)}${detailRow("Slot value width",cfg.pkm_value_dim)}<div class="source-line">${sourceLine(phase.source)}<br>The grid and weights are illustrative.</div>`;
+      $("pkmInspector").innerHTML=`<h3>${phase.title}</h3><div class="stage-name">Retrieval / phase ${state.pkmStep+1}</div><p class="description">${phase.description}</p><div class="code">${escapeHtml(phase.code)}</div><p class="callout">${phase.note}</p>${detailRow("Active memory branches",derived.pkm_branch_count)}${detailRow("Slot value width",cfg.pkm_value_dim)}<div class="source-line">${sourceLine(phase.source)}<br>The grid and weights are illustrative.</div>`;
       const exportFeature=architecture.features.find(item=>item.title.startsWith("Value-table export"));
       const optimizerFeature=architecture.features.find(item=>item.title==="PKM optimizer routing");
-      $("pkmExport").innerHTML=`<div class="kicker">Value table / per branch</div><div class="code">${derived.pkm_value_export_quantized?`${derived.pkm_value_quantization_bits}-bit quantization levels → ${derived.pkm_value_storage_dtype} containers\n${int(derived.pkm_value_tensor_bytes_per_branch)} value bytes + ${int(derived.pkm_value_scale_bytes_per_branch)} row-scale bytes`:`${derived.pkm_value_storage_dtype} passthrough · no quantization scales`}\n= ${int(derived.pkm_value_payload_bytes_per_branch)} tensor bytes before serialization and compression</div><p class="viz-footnote">${escapeHtml(exportFeature.body)}</p><p class="viz-footnote">${escapeHtml(optimizerFeature.body)}</p>`;
+      $("pkmExport").innerHTML=`<div class="stage-name">Value table / per branch</div><div class="code">${derived.pkm_value_export_quantized?`${derived.pkm_value_quantization_bits}-bit quantization levels → ${derived.pkm_value_storage_dtype} containers\n${int(derived.pkm_value_tensor_bytes_per_branch)} value bytes + ${int(derived.pkm_value_scale_bytes_per_branch)} row-scale bytes`:`${derived.pkm_value_storage_dtype} passthrough · no quantization scales`}\n= ${int(derived.pkm_value_payload_bytes_per_branch)} tensor bytes before serialization and compression</div><p class="viz-footnote">${escapeHtml(exportFeature.body)}</p><p class="viz-footnote">${escapeHtml(optimizerFeature.body)}</p>`;
       if(focusedStep!==undefined)$("pkmFlow").querySelector(`[data-pkm-step="${focusedStep}"]`)?.focus({preventScroll:true});
     }
 
@@ -807,7 +991,7 @@
       const pkm=branches?(2*d*cfg.pkm_subkey_dim+2*cfg.pkm_slots_per_side*cfg.pkm_subkey_dim+derived.pkm_slots_total*cfg.pkm_value_dim+cfg.pkm_value_dim*d+d+1)*branches:0;
       return {attention:attn,mlp,embedding:embed,controls,pkm,branches,total:attn+mlp+embed+controls+pkm};
     }
-    const categories=[{id:"mlp",name:"MLP projections",color:"#b3a1ff"},{id:"attention",name:"Attention projections",color:"#7de8c1"},{id:"embedding",name:"Embedding / output head",color:"#7ab8fa"},{id:"controls",name:"Controls, Q gains + skips",color:"#f2cd83"},{id:"pkm",name:"Product-key memory",color:"#f49cbd"}];
+    const categories=[{id:"mlp",name:"MLP projections",color:"#26635f"},{id:"attention",name:"Attention projections",color:"#b64118"},{id:"embedding",name:"Embedding / output head",color:"#315e79"},{id:"controls",name:"Controls, Q gains + skips",color:"#bb8428"},{id:"pkm",name:"Product-key memory",color:"#9e4f71"}];
     function renderBudget() {
       const focused=document.activeElement,focusCategory=focused?.dataset.category,focusOrigin=focused?.closest(".stacked")?"budgetStack":"budgetTable";
       const config=budgetConfig(),values=budgetValues(config),delta=values.total/derived.total_params-1;
@@ -853,9 +1037,31 @@
       widthInput.min=Math.ceil(128/quantum)*quantum;widthInput.max=Math.floor(1024/quantum)*quantum;widthInput.step=128%quantum===0?128:quantum;
       renderConfiguration();renderStats();renderBlock();initAttention();resetBudget();renderPkm();switchView(state.view);renderInspector();
     }
+    // The model controls stay in document flow. Recede into the scene as the
+    // instrument strip slides over it, without intercepting native scrolling.
+    const hero = $("hero");
+    let scrollFrame = 0;
+    function updateLandscape() {
+      scrollFrame = 0;
+      const distance = state.motion ? Math.max(0, -hero.getBoundingClientRect().top) : 0;
+      hero.style.setProperty("--distance", distance * .34 + "px");
+      hero.style.setProperty("--marks", distance * .24 + "px");
+      hero.style.setProperty("--type", distance * .10 + "px");
+    }
+    function scheduleLandscape() {
+      if(state.motion && !scrollFrame) scrollFrame = requestAnimationFrame(updateLandscape);
+    }
+    new IntersectionObserver(([entry]) => {
+      if(entry.isIntersecting) {
+        window.addEventListener("scroll", scheduleLandscape, {passive:true});
+        scheduleLandscape();
+      } else window.removeEventListener("scroll", scheduleLandscape);
+    }).observe(hero);
     function setMotion(enabled) {
+      if(!enabled) document.body.classList.remove("starting");
       state.motion=enabled;document.body.classList.toggle("no-motion",!enabled);
-      $("motionToggle").setAttribute("aria-pressed",String(enabled));$("motionToggle").querySelector("span").textContent=enabled?"Motion on":"Motion off";
+      $("motionToggle").setAttribute("aria-pressed",String(enabled));
+      updateLandscape();
       if(!enabled){if(mainDot)mainDot.setAttribute("visibility","hidden");if(skipDot)skipDot.setAttribute("visibility","hidden");}
     }
     function moveDot(dot,path,progress) {
@@ -912,6 +1118,9 @@
     $("temperature").addEventListener("input",event=>{state.temperature=Number(event.target.value);renderAttention();});
     $("ropePosition").addEventListener("input",renderRoPE);$("ropePair").addEventListener("change",renderRoPE);
     ["budgetDepth","budgetWidth","budgetMlp"].forEach(id=>$(id).addEventListener("input",renderBudget));$("precision").addEventListener("change",renderBudget);$("budgetReset").addEventListener("click",resetBudget);
+    document.querySelector(".landscape img").addEventListener("animationend", () => {
+      document.body.classList.remove("starting");
+    }, {once:true});
     setMotion(state.motion);activateVariant(variant.id);
     new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width&&width!==topologyWidth&&state.view==="overview")renderTopology();}).observe($("diagramSurface"));
     document.addEventListener("visibilitychange",()=>{frameTime=0;if(document.hidden&&animationHandle){cancelAnimationFrame(animationHandle);animationHandle=0;}else startAnimation();});

@@ -1,5 +1,6 @@
 """Source/default and export-size regressions; no torch or MLX dependency."""
 
+import base64
 import json
 import re
 import tempfile
@@ -182,6 +183,16 @@ class ArchitectureGeneratorTests(unittest.TestCase):
     def test_checked_in_artifact_matches_sources_and_template(self):
         saved = (ROOT / "artifacts" / "architecture_explorer.html").read_text()
         self.assertEqual(saved, build_explorer_html(build_explorer(ROOT)))
+
+    def test_standalone_explorer_embeds_artwork_and_typeface(self):
+        html = build_explorer_html(build_explorer(ROOT))
+        assets = ROOT / "tools" / "templates" / "assets"
+        for mime, name in (("image/webp", "station.webp"), ("font/woff2", "jost-latin.woff2")):
+            with self.subTest(asset=name):
+                payload = re.search(rf"data:{mime};base64,([A-Za-z0-9+/=]+)", html)
+                self.assertIsNotNone(payload)
+                self.assertEqual(base64.b64decode(payload.group(1), validate=True), (assets / name).read_bytes())
+        self.assertIn((assets / "jost-LICENSE.txt").read_text(), html)
 
 
 if __name__ == "__main__":
