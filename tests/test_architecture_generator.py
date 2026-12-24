@@ -136,10 +136,12 @@ class ArchitectureGeneratorTests(unittest.TestCase):
                 with self.subTest(trainer=trainer.name, operation=key):
                     self.assertTrue(lines[references[key] - 1].strip().startswith(f"def {method}("))
 
-    def test_repository_link_is_available_in_both_modes(self):
-        link = 'href="https://github.com/robertrittmuller/parameter-golf"'
-        self.assertIn(link, build_explorer_html(build_explorer(ROOT)))
-        self.assertIn(link, build_html(build_architecture(MLX_SOURCE), MLX_SOURCE.name))
+    def test_header_links_are_available_in_both_modes(self):
+        for html in (build_explorer_html(build_explorer(ROOT)),
+                     build_html(build_architecture(MLX_SOURCE), MLX_SOURCE.name)):
+            header = html.split("<header", 1)[1].split("</header>", 1)[0]
+            self.assertIn('href="https://rittmuller.com/"', header)
+            self.assertIn('href="https://github.com/robertrittmuller/parameter-golf"', header)
 
     def test_combined_explorer_preserves_both_source_defaults(self):
         explorer = build_explorer(ROOT)
