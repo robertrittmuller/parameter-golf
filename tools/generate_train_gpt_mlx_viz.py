@@ -134,23 +134,51 @@ def pkm_value_payload(slots: int, value_dim: int, export_defaults: dict[str, int
     }
 
 
-def line_number(source_lines: list[str], prefix: str) -> int:
-    for idx, line in enumerate(source_lines, start=1):
-        if line.startswith(prefix):
-            return idx
-    raise ValueError(f"Could not locate line for prefix {prefix!r}")
+def implementation_lines(source_text: str, pytorch: bool) -> dict[str, int]:
+    """Link each operation to its implementation in the selected trainer."""
+    definitions = {
+        node.name: node for node in ast.parse(source_text).body
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef))
+    }
+    forward = "forward" if pytorch else "__call__"
+
+    def method(cls: str, name: str = forward) -> int:
+        return next(
+            node.lineno for node in definitions[cls].body
+            if isinstance(node, ast.FunctionDef) and node.name == name
+        )
+
+    lines = {
+        "attention": method("CausalSelfAttention"),
+        "mlp": method("MLP"),
+        "block": method("Block"),
+        "gpt": method("GPT"),
+        "loss": method("GPT", "forward" if pytorch else "loss"),
+        "rope": definitions["apply_rotary_emb"].lineno if pytorch else method("CausalSelfAttention"),
+    }
+    if pytorch:
+        lines["product_key_memory"] = method("ProductKeyMemory")
+    return lines
 
 
 def build_architecture(source_path: Path, pkm_start_layer_override: int | None = None) -> dict[str, object]:
     source_text = source_path.read_text()
-    source_lines = source_text.splitlines()
     defaults = extract_defaults(source_text)
+    has_pkm_defaults = "pkm_start_layer" in defaults
+    if not has_pkm_defaults and not defaults["tie_embeddings"]:
+        raise ValueError("train_gpt_mlx.py only supports tied embeddings")
 
     dim = int(defaults["model_dim"])
     num_heads = int(defaults["num_heads"])
     num_kv_heads = int(defaults["num_kv_heads"])
     num_layers = int(defaults["num_layers"])
+    if min(dim, num_heads, num_kv_heads, num_layers) <= 0:
+        raise ValueError("Model width, head counts and layer count must be positive")
+    if dim % num_heads or num_heads % num_kv_heads:
+        raise ValueError("Model width must divide evenly into query heads, and query heads into KV groups")
     head_dim = dim // num_heads
+    if head_dim % 2:
+        raise ValueError("head_dim must be even for RoPE")
     kv_dim = num_kv_heads * head_dim
     hidden_dim = dim * int(defaults["mlp_mult"])
     num_encoder_layers = num_layers // 2
@@ -165,7 +193,6 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
     skip_weights_params = num_skip_weights * dim
 
     # Product-key memory branch sizing (present only when the script defines it).
-    has_pkm_defaults = "pkm_start_layer" in defaults
     pkm_source_start = int(defaults.get("pkm_start_layer", -1))
     pkm_effective_start = pkm_source_start if pkm_start_layer_override is None else int(pkm_start_layer_override)
     pkm_params_per_branch = 0
@@ -217,7 +244,7 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
         )
 
     blocks_total_params = (per_block_params * num_layers) + (pkm_params_per_branch * pkm_branch_count)
-    output_head_params = embedding_params if has_pkm_defaults and not defaults["tie_embeddings"] else 0
+    output_head_params = 0 if defaults["tie_embeddings"] else embedding_params
     total_params = embedding_params + output_head_params + skip_weights_params + blocks_total_params
 
     features = [
@@ -262,7 +289,7 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
         },
         {
             "title": "Stability-biased initialization",
-            "body": "Attention and MLP output projections are zero-initialized, keeping the early network close to identity.",
+            "body": "Attention and MLP output projections start at zero. Each block initially passes its input through, including any skip added before the block.",
         },
         {
             "title": "Normalized rotary attention",
@@ -341,15 +368,6 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
             ]
         )
 
-    source_lines_map = {
-        "attention": line_number(source_lines, "class CausalSelfAttention"),
-        "mlp": line_number(source_lines, "class MLP"),
-        "block": line_number(source_lines, "class Block"),
-        "gpt": line_number(source_lines, "class GPT"),
-    }
-    if any(line.startswith("class ProductKeyMemory") for line in source_lines):
-        source_lines_map["product_key_memory"] = line_number(source_lines, "class ProductKeyMemory")
-
     derived = {
         "head_dim": head_dim,
         "kv_dim": kv_dim,
@@ -384,8 +402,8 @@ def build_architecture(source_path: Path, pkm_start_layer_override: int | None =
         components["output_head_params"] = output_head_params
 
     architecture = {
-        "source_path": str(source_path),
-        "source_lines": source_lines_map,
+        "source_path": source_path.name,
+        "source_lines": implementation_lines(source_text, has_pkm_defaults),
         "defaults": defaults,
         "derived": derived,
         "components": components,
@@ -417,7 +435,9 @@ def build_explorer(root: Path, pkm_start_layer_override: int | None = None) -> d
         "variants": [
             model_variant(mlx, "train_gpt_mlx.py", "mlx", "MLX · source defaults"),
             model_variant(pytorch, "train_gpt.py", "pytorch", "PyTorch · source defaults"),
-            model_variant(pkm, "train_gpt.py", "pytorch-pkm", f"PyTorch + PKM · start index {start}"),
+            model_variant(pkm, "train_gpt.py", "pytorch-pkm",
+                          f"PyTorch + PKM · start index {start}" if pkm["derived"]["pkm_branch_count"]
+                          else f"PyTorch · PKM inactive (index {start})"),
         ],
     }
 

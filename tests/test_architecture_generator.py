@@ -15,13 +15,13 @@ MLX_SOURCE = ROOT / "train_gpt_mlx.py"
 
 
 class ArchitectureGeneratorTests(unittest.TestCase):
-    def modified_source(self, replacements, start=8):
-        source = TORCH_SOURCE.read_text()
+    def modified_source(self, replacements, start=8, trainer=TORCH_SOURCE):
+        source = trainer.read_text()
         for before, after in replacements:
             self.assertIn(before, source)
             source = source.replace(before, after, 1)
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "train_gpt.py"
+            path = Path(directory) / trainer.name
             path.write_text(source)
             return build_architecture(path, pkm_start_layer_override=start)
 
@@ -109,6 +109,37 @@ class ArchitectureGeneratorTests(unittest.TestCase):
         architecture = self.modified_source([("class Hyperparameters:", 'raise RuntimeError("must not execute")\n\nclass Hyperparameters:')])
         self.assertEqual(architecture["derived"]["pkm_branch_count"], 1)
 
+    def test_unsupported_model_shapes_and_untied_mlx_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "only supports tied embeddings"):
+            self.modified_source([('get("TIE_EMBEDDINGS", "1")', 'get("TIE_EMBEDDINGS", "0")')],
+                                 start=None, trainer=MLX_SOURCE)
+        for trainer in (MLX_SOURCE, TORCH_SOURCE):
+            for setting, old, new in (("MODEL_DIM", 512, 513), ("MODEL_DIM", 512, 520), ("NUM_KV_HEADS", 4, 3)):
+                with self.subTest(trainer=trainer.name, setting=setting, value=new), self.assertRaises(ValueError):
+                    self.modified_source([(f'get("{setting}", {old})', f'get("{setting}", {new})')],
+                                         start=None, trainer=trainer)
+
+    def test_source_references_point_to_the_selected_implementation(self):
+        for trainer in (MLX_SOURCE, TORCH_SOURCE):
+            architecture = build_architecture(trainer)
+            lines = trainer.read_text().splitlines()
+            references = architecture["source_lines"]
+            self.assertEqual(architecture["source_path"], trainer.name)
+            forward = "forward" if trainer == TORCH_SOURCE else "__call__"
+            methods = dict.fromkeys(("gpt", "block", "attention", "mlp"), forward)
+            methods["loss"] = "forward" if trainer == TORCH_SOURCE else "loss"
+            methods["rope"] = "apply_rotary_emb" if trainer == TORCH_SOURCE else "__call__"
+            if trainer == TORCH_SOURCE:
+                methods["product_key_memory"] = "forward"
+            for key, method in methods.items():
+                with self.subTest(trainer=trainer.name, operation=key):
+                    self.assertTrue(lines[references[key] - 1].strip().startswith(f"def {method}("))
+
+    def test_repository_link_is_available_in_both_modes(self):
+        link = 'href="https://github.com/robertrittmuller/parameter-golf"'
+        self.assertIn(link, build_explorer_html(build_explorer(ROOT)))
+        self.assertIn(link, build_html(build_architecture(MLX_SOURCE), MLX_SOURCE.name))
+
     def test_combined_explorer_preserves_both_source_defaults(self):
         explorer = build_explorer(ROOT)
         variants = {variant["id"]: variant for variant in explorer["variants"]}
@@ -119,6 +150,14 @@ class ArchitectureGeneratorTests(unittest.TestCase):
         self.assertEqual(variants["pytorch"]["architecture"], build_architecture(TORCH_SOURCE))
         self.assertEqual(variants["pytorch-pkm"]["architecture"], build_architecture(TORCH_SOURCE, 8))
         self.assertEqual(variants["mlx"]["architecture"]["defaults"]["logit_chunk_tokens"], 0)
+        for variant in variants.values():
+            architecture = variant["architecture"]
+            self.assertEqual(architecture["derived"]["hidden_dim"], 1536)
+            self.assertEqual(architecture["derived"]["head_dim"], 64)
+            self.assertEqual(architecture["derived"]["kv_dim"], 256)
+            self.assertEqual(architecture["defaults"]["qk_gain_init"], 1.5)
+            self.assertEqual(architecture["components"]["mlp_params_per_block"], 2 * 512 * 1536)
+            self.assertEqual(architecture["components"]["attention_params_per_block"], 2 * 512 * (512 + 256))
 
     def test_example_override_does_not_change_pytorch_default_configuration(self):
         explorer = build_explorer(ROOT, 7)
@@ -126,6 +165,12 @@ class ArchitectureGeneratorTests(unittest.TestCase):
         self.assertEqual(baseline["derived"]["pkm_effective_start"], -1)
         self.assertEqual(example["derived"]["pkm_effective_start"], 7)
         self.assertEqual(example["derived"]["pkm_branch_count"], 2)
+
+    def test_inactive_override_is_not_labeled_as_an_active_memory_example(self):
+        for start in (-1, 9):
+            example = build_explorer(ROOT, start)["variants"][-1]
+            self.assertEqual(example["architecture"]["derived"]["pkm_branch_count"], 0)
+            self.assertIn("PKM inactive", example["label"])
 
     def test_single_source_mode_uses_the_shared_interface(self):
         architecture = build_architecture(TORCH_SOURCE, 8)
@@ -136,12 +181,7 @@ class ArchitectureGeneratorTests(unittest.TestCase):
 
     def test_checked_in_artifact_matches_sources_and_template(self):
         saved = (ROOT / "artifacts" / "architecture_explorer.html").read_text()
-        embedded = json.loads(re.search(r"const explorer = (\{.*\});", saved).group(1))
-        explorer = build_explorer(ROOT)
-        for actual, expected in zip(embedded["variants"], explorer["variants"]):
-            # The generator records an absolute path, which varies by checkout.
-            expected["architecture"]["source_path"] = actual["architecture"]["source_path"]
-        self.assertEqual(saved, build_explorer_html(explorer))
+        self.assertEqual(saved, build_explorer_html(build_explorer(ROOT)))
 
 
 if __name__ == "__main__":
